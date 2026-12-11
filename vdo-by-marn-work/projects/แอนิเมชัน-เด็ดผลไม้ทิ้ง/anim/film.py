@@ -59,7 +59,7 @@ for si,sc in enumerate(S.SCENES):
         if b.get('tod_to'): tod=b['tod_to']
         state=st1; t+=dur
 BODY=t; ENDCARD=1.0; DUR=BODY+ENDCARD; N=int(DUR*FPS)
-json.dump([dict(t0=e['t0'],t1=e['t1'],key=e['key'],say=e['beat'].get('say',[None])[0],fx=e['beat'].get('fx'),scene=e['scene']['id'],tod=e['tod'],cap=e['beat'].get('cap')) for e in TL]+[{'body':BODY,'dur':DUR}],open(D+'timeline.json','w'),ensure_ascii=False)
+json.dump([dict(t0=e['t0'],t1=e['t1'],key=e['key'],say=e['beat'].get('say',[None])[0],fx=e['beat'].get('fx'),scene=e['scene']['id'],tod=e['tod'],cap=e['beat'].get('cap'),shock=any(v.get('face')=='shock' for v in e['beat'].get('st',{}).values())) for e in TL]+[{'body':BODY,'dur':DUR}],open(D+'timeline.json','w'),ensure_ascii=False)
 if len(sys.argv)>2 and sys.argv[2]=='plan': print('total',round(DUR,1)); sys.exit()
 # ---------- backgrounds cache
 _bg={}
@@ -137,6 +137,8 @@ def draw_world(e,t):
         who='kim' if fx.endswith('_k') else 'boy'
         x,_,_=actor_x(e,who,t); fac=e['st'][who].get('facing',1); bx=x+fac*230; by=bgs.GROUND-1180
         d.line((bx-260,by-40,bx+260,by+10),fill=(90,65,45),width=22)
+        if fx=='thin_b':
+            gx=x-fac*160; gy=bgs.GROUND; d.polygon([(gx-70,gy-130),(gx+70,gy-130),(gx+52,gy),(gx-52,gy)],fill=(70,120,200),outline=INK); d.ellipse((gx-70,gy-150,gx+70,gy-110),fill=(160,200,90),outline=INK,width=4)
         if fx.startswith('thin'):
             n=max(1,5-int(4*min(1,lt/(d_*0.85))))
             for k in range(5):
@@ -162,16 +164,16 @@ def draw_world(e,t):
 def camera(e,t,heads):
     cam=e['beat'].get('cam',('wide',)); lt=t-e['t0']; d_=max(0.01,e['t1']-e['t0']); k=lt/d_
     ground=bgs.GROUND
-    if cam[0]=='wide': cw=2000-120*k; cx=1200; cy=ground-1200+(160 if e['scene']['bg']=='van_in' else 0)
-    elif cam[0]=='pan': cw=1700; cx=cam[1]+(cam[2]-cam[1])*ease(k); cy=ground-1500+300*ease(k)
+    if cam[0]=='wide': cw=1615-100*k; cx=1200; cy=ground-1200+(160 if e['scene']['bg']=='van_in' else 0)
+    elif cam[0]=='pan': cw=1500; cx=cam[1]+(cam[2]-cam[1])*ease(k); cy=ground-1500+300*ease(k)
     elif cam[0]=='close':
-        a=cam[1]; hx,hy,hr=heads.get(a,(1200,ground-900,150)); cw=900-70*k; cx=hx; cy=hy+cw*16/9*0.17
+        a=cam[1]; hx,hy,hr=heads.get(a,(1200,ground-900,150)); cw=900-70*k; cx=hx; cy=hy+cw*16/9*0.12
     elif cam[0]=='two':
         xs=[heads[a][0] for a in cam[1:] if a in heads] or [1200]; hy=min([heads[a][1] for a in cam[1:] if a in heads] or [ground-900])
         cw=max(1200,abs(max(xs)-min(xs))+700)-60*k; cx=(max(xs)+min(xs))/2; cy=hy+cw*16/9*0.22
     elif cam[0]=='track':
         a=cam[1]; hx=heads.get(a,(1200,0,0))[0]; cw=1500; cx=hx+200; cy=ground-1050
-    ch=cw*16/9; cx=min(max(cx,cw/2),2400-cw/2); cy=min(max(cy,ch/2),2880-ch/2)
+    cw=min(cw,1615); ch=cw*16/9; cx=min(max(cx,cw/2),2400-cw/2); cy=min(max(cy,ch/2),2880-ch/2)
     return cx,cy,cw,ch
 def subtitle(fr,e,t):
     b=e['beat']

@@ -55,7 +55,7 @@ SCENES=[
   dict(say=(N,'ถ้าไม่เด็ด ลูกจะเล็กทุกลูก | ขายไม่ได้ราคา | เถ้าแก่ก็แย่ เราก็ตกงาน','ถ้าไม่เด็ด ลูกจะเล็กทุกลูก ขายไม่ได้ราคา\nเถ้าแก่ก็แย่ เราก็ตกงาน'), cam=('close',N), st={B:dict(face='normal',shake=0)}),
   dict(say=(B,'โอเค... | เข้าใจแล้วครับ | ปล่อยลูกเล็ก เพื่อลูกใหญ่','โอเค... เข้าใจแล้วครับ ปล่อยลูกเล็ก เพื่อลูกใหญ่'), cam=('close',B), st={B:dict(face='happy')}),
  ]),
- dict(id='S6 ลงมือทำงาน', bg='orchard', tod='late_morning', st={B:dict(x=900,facing=1,act='pick',face='normal',prop=('bucket',)),N:dict(x=1750,facing=-1,act='pick'),T:dict(x=450,facing=1,act='stand'),P:dict(x=1350,facing=-1,act='stand'),K:dict(x=1900,facing=-1,act='stand')}, beats=[
+ dict(id='S6 ลงมือทำงาน', bg='orchard', tod='late_morning', st={B:dict(x=900,facing=1,act='pick',face='normal',prop=None),N:dict(x=1750,facing=-1,act='pick'),T:dict(x=450,facing=1,act='stand'),P:dict(x=1350,facing=-1,act='stand'),K:dict(x=1900,facing=-1,act='stand')}, beats=[
   dict(dur=4.6, cam=('close',B), fx='thin_b', cap='สาย · เริ่มงานเด็ดผล'),
   dict(say=(P,'บักบอย | เลือกเก็บลูกที่รูปทรงสวย ขั้วยาว | ไว้ลูกเดียวพอนะ','บักบอย เลือกเก็บลูกที่รูปทรงสวย ขั้วยาว\nไว้ลูกเดียวพอนะ'), cam=('two',B,P), st={P:dict(act='point',face='happy'),B:dict(act='stand')}),
   dict(say=(B,'ได้ครับครูแพร!','ได้ครับครูแพร!'), cam=('close',B), st={B:dict(face='laugh'),P:dict(act='stand')}),
