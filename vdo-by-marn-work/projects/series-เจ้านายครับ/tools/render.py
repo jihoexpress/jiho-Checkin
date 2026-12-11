@@ -95,17 +95,17 @@ def desk_layer():
     return L
 BG=office(); DESK=desk_layer()
 # ---------------- timeline
-INTRO=3.2; EST=3.0; GAP=0.75
+INTRO=2.0; EST=1.6
 starts=[]; t=INTRO+EST
 for i,v in enumerate(VO):
-    t+=0.25; starts.append(t); t+=v['dur']+GAP
-    if LINES[i][5].get('card'): t+=1.0
-STING=t; t+=2.6; BODY_END=t; END=5.0; DUR=BODY_END+END; N=int(DUR*FPS)
+    t+=LINES[i][5].get('pre',0.2); starts.append(t); t+=v['dur']
+    if LINES[i][5].get('card'): t+=0.6
+STING=t+0.3; t=STING+1.8; BODY_END=t; END=2.0; ENDSPEED=2.5; DUR=BODY_END+END; N=int(DUR*FPS)
 json.dump({'starts':starts,'sting':STING,'body_end':BODY_END,'dur':DUR,'est':INTRO},open(D+'timeline.json','w'))
 def line_at(t):
     i=None
     for k,s in enumerate(starts):
-        if t>=s-0.25: i=k
+        if t>=s-min(0.25,max(0,LINES[k][5].get('pre',0.2))): i=k
     return i
 def ease(x): x=max(0,min(1,x)); return 1-(1-x)**3
 # positions in BG coords (wide): ground y=2150 behind desk (desk covers legs)
@@ -126,7 +126,7 @@ def compose(t,i,lt):
     order=['jihun','mina','minsu']
     for w in order:
         x=POS[w]
-        if w=='minsu' and est and t>INTRO: x=POS['minsu']+int(700*(1-ease((t-INTRO)/2.0)))
+        if w=='minsu' and est and t>INTRO: x=POS['minsu']+int(700*(1-ease((t-INTRO)/1.3)))
         sh=(random.uniform(-6,6) if (ex.get('shake') and w=='mina') else 0)
         prop=None
         if w=='minsu' and (i is None or i<5): prop=((240,240,240),60,80)
@@ -171,10 +171,10 @@ def card(fr,ko,th,lt):
 def title_card(t):
     fr=compose(INTRO+EST,None,0).filter(ImageFilter.GaussianBlur(10))
     L=Image.new('RGBA',(W,H),(27,38,79,150)); fr.alpha_composite(L)
-    a=ease(t/0.5)
+    a=ease(t/0.3)
     text(fr,'เจ้านายครับ...',W/2,700,100,WHITE,700,10,INK,int(255*a))
-    text(fr,'คำนี้แปลว่าอะไรเหรอ?!',W/2,830,100,YEL,700,10,INK,int(255*ease((t-0.4)/0.5)))
-    b=ease((t-1.0)/0.4); L=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(L)
+    text(fr,'คำนี้แปลว่าอะไรเหรอ?!',W/2,830,100,YEL,700,10,INK,int(255*ease((t-0.25)/0.35)))
+    b=ease((t-0.6)/0.3); L=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(L)
     d.rounded_rectangle((300,960,780,1050),45,fill=RED+(int(255*b),)); fr.alpha_composite(L)
     text(fr,M.EP,W/2,1005,52,WHITE,700,0,INK,int(255*b))
     text(fr,M.EPNAME,W/2,1130,64,WHITE,700,8,INK,int(255*b))
@@ -186,12 +186,12 @@ random.seed(1)
 p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-c:v','libx264','-pix_fmt','yuv420p','-crf','20','-preset','veryfast',OUTV],stdin=subprocess.PIPE)
 for fi in range(N):
     t=fi/FPS
-    if t>=BODY_END: p.stdin.write(endframes[min(len(endframes)-1,int((t-BODY_END)*FPS))]); continue
+    if t>=BODY_END: p.stdin.write(endframes[min(len(endframes)-1,int((t-BODY_END)*FPS*ENDSPEED))]); continue
     if t<INTRO: p.stdin.write(title_card(t).convert('RGB').tobytes()); continue
     if t>=STING:
         fr=compose(t,len(LINES)-1,9); header(fr); lt=t-STING
         pop(fr,'ปิ๊งป่อง!',lt,YEL,640,150)
-        if lt>0.8: text(fr,'ติดตามความป่วนของมีนา',W/2,1520,62,WHITE,700,8,INK); text(fr,'ตอนต่อไป!',W/2,1610,72,YEL,700,8,INK)
+        if lt>0.5: text(fr,'ติดตามความป่วนของมีนา',W/2,1520,62,WHITE,700,8,INK); text(fr,'ตอนต่อไป!',W/2,1610,72,YEL,700,8,INK)
         p.stdin.write(fr.convert('RGB').tobytes()); continue
     i=line_at(t); lt=t-starts[i] if i is not None else 0
     fr=compose(t,i,lt); header(fr)

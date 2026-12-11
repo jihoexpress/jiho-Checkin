@@ -36,12 +36,18 @@ for i,L in enumerate(LINES):
     if ex.get('pop') and not ex.get('slap'): add(swish,s+0.2)
     if ex.get('pop') and ex.get('slap'): add(ding(1046),s+0.9)
 add(ding(1568),ST); add(ding(1046),ST+0.35)   # ปิ๊ง-ป่อง
-bed=mus*0.55+sfx; bed=bed/np.max(np.abs(bed))*0.5
+# office room tone + soft keyboard clicks → ฟังเหมือนอยู่ในฉากจริง
+amb=np.convolve(rng.normal(0,1,n),np.ones(40)/40,'same')*0.02
+for k_ in range(int(DUR*3)):
+    st_=rng.uniform(INTRO,BE)
+    if rng.random()<0.5: add(0.05*rng.normal(0,1,int(0.012*sr))*np.exp(-np.arange(int(0.012*sr))/sr*300),st_)
+amb*=(t<BE)
+bed=mus*0.45+sfx+amb; bed=bed/np.max(np.abs(bed))*0.5
 wv=wave.open(D+'bed.wav','wb'); wv.setnchannels(1); wv.setsampwidth(2); wv.setframerate(sr); wv.writeframes(np.int16(bed*32767).tobytes()); wv.close()
 ins=['-i',D+'bed.wav']; fl=[]
 for i,s in enumerate(starts): ins+=['-i',D+f'l{i}.wav']; fl.append(f'[{i+1}:a]adelay={int(s*1000)}:all=1[v{i}]')
 k=len(starts)
-fc=';'.join(fl)+';'+''.join(f'[v{i}]' for i in range(k))+f'amix=inputs={k}:normalize=0,apad=whole_dur={DUR}[vo];[vo]asplit[a][b];[0:a][a]sidechaincompress=threshold=0.03:ratio=4:attack=20:release=400[bd];[bd][b]amix=inputs=2:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aformat=channel_layouts=stereo[o]'
+fc=';'.join(fl)+';'+''.join(f'[v{i}]' for i in range(k))+f'amix=inputs={k}:normalize=0,aecho=0.85:0.5:18|31:0.07|0.04,apad=whole_dur={DUR}[vo];[vo]asplit[a][b];[0:a][a]sidechaincompress=threshold=0.03:ratio=4:attack=20:release=400[bd];[bd][b]amix=inputs=2:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aformat=channel_layouts=stereo[o]'
 subprocess.run(['ffmpeg','-y','-loglevel','error']+ins+['-filter_complex',fc,'-map','[o]','-t',str(DUR),'-ar','48000',D+'mix.wav'],check=True)
 subprocess.run(['ffmpeg','-y','-loglevel','error','-i',D+'video.mp4','-i',D+'mix.wav','-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-b:a','192k','-shortest','-movflags','+faststart',OUT],check=True)
 print('ok')
