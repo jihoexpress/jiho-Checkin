@@ -7,10 +7,10 @@ def seg(who,text,k):
     v,r,p=S.VOICES[who]; r+=[0,4,-3][k%3]; p+=[0,3,-2][k%3]
     key=hashlib.md5(f'{v}|{r}|{p}|{text}'.encode()).hexdigest()[:12]; raw=D+f'seg_{key}.mp3'
     if not (os.path.exists(raw) and os.path.getsize(raw)>0):
-        for a in range(7):
+        for a in range(14):
             rr=subprocess.run(['python3','-m','edge_tts','--proxy',os.environ['HTTPS_PROXY'],'--voice',v,f'--rate={r:+d}%',f'--pitch={p:+d}Hz','--text',text,'--write-media',raw],env=env,capture_output=True,text=True)
             if rr.returncode==0 and os.path.getsize(raw)>0: break
-            time.sleep(3*(a+1))
+            time.sleep(min(20,2*(a+1)))
         else: raise SystemExit('fail '+text)
         time.sleep(0.7)
     pcm=subprocess.run(['ffmpeg','-loglevel','error','-i',raw,'-af','silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,'+S.EQ[who],'-f','s16le','-ac','1','-ar',str(SR),'-'],capture_output=True).stdout
