@@ -230,7 +230,11 @@ def draw_outline_char(d, cx, ground, height, spec, face='normal', view='front', 
         ax0=x+sd*bw*0.42; ay0=btop+s(70); ax1=x+sd*bw*0.62; ay1=btop+body_h*0.78
         d.line((ax0,ay0,ax1,ay1),fill=OUT,width=lw); d.ellipse((ax1-s(12),ay1-s(12),ax1+s(12),ay1+s(12)),fill=OUT)
         if prop and sd==1:
-            pc,pw,ph=prop; d.rectangle((ax1-pw*u/2,ay1-s(10),ax1+pw*u/2,ay1+ph*u),fill=pc,outline=OUT,width=max(2,lw//2))
+            pc,pw,ph=prop[:3]
+            if len(prop)>3 and prop[3]=='round':
+                d.ellipse((ax1-pw*u/2,ay1-s(30),ax1+pw*u/2,ay1-s(30)+ph*u),fill=pc,outline=OUT,width=max(2,lw//2))
+                d.ellipse((ax1-pw*u*0.25,ay1-s(30)+ph*u*0.15,ax1-pw*u*0.05,ay1-s(30)+ph*u*0.35),fill=(255,255,240))
+            else: d.rectangle((ax1-pw*u/2,ay1-s(10),ax1+pw*u/2,ay1+ph*u),fill=pc,outline=OUT,width=max(2,lw//2))
     # capsule body
     d.rounded_rectangle((x-bw/2,btop,x+bw/2,hip+s(10)),int(bw/2),fill=top,outline=OUT,width=lw)
     if spec.get('collar'): 

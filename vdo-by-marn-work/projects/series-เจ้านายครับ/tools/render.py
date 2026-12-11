@@ -145,12 +145,40 @@ def conveyor():
     for x0,w,h in [(130,170,120),(700,200,140),(1250,160,110)]:
         d.rectangle((x0,2150-h,x0+w,2150),fill=(210,165,110),outline=INK,width=7); d.line((x0+w/2,2150-h,x0+w/2,2150),fill=(170,120,70),width=10)
     return L
+def farm_bg(stage):
+    rng=np.random.default_rng(11); a=np.zeros((BH,BW,3),np.float32)
+    yy,xx=np.mgrid[0:BH,0:BW]; a[:]=(150,200,240); a[...,0]+=yy*0.03; a[...,1]+=yy*0.01
+    im=Image.fromarray(np.clip(a,0,255).astype('uint8')).convert('RGBA'); d=ImageDraw.Draw(im)
+    for k in range(4): x=rng.integers(0,BW); d.ellipse((x-160,200+k*90,x+160,300+k*90),fill=(250,250,252))
+    d.polygon([(0,1000),(400,700),(800,950),(1200,650),(BW,900),(BW,1300),(0,1300)],fill=(110,165,110))
+    d.rectangle((0,1250,BW,BH),fill=(150,190,100))
+    for y in range(1600,BH,140): d.line((0,y,BW,y-60),fill=(130,170,85),width=10)
+    for k,(tx,sc) in enumerate([(140,0.8),(560,1.0),(1000,0.9),(1450,0.8),(330,0.55),(1250,0.55)]):
+        ty=1300 if sc>0.6 else 1180
+        d.rectangle((tx-22*sc,ty-260*sc,tx+22*sc,ty+150*sc),fill=(110,75,45),outline=INK,width=6)
+        d.ellipse((tx-300*sc,ty-640*sc,tx+300*sc,ty-170*sc),fill=(70,140,70),outline=INK,width=7)
+        for j in range(14):
+            fx=tx+rng.uniform(-240,240)*sc; fy=ty+rng.uniform(-560,-230)*sc
+            if stage==0: r=10*sc; c=(160,200,90)
+            else: r=40*sc; c=(225,190,90)
+            d.ellipse((fx-r,fy-r*1.1,fx+r,fy+r*1.1),fill=c,outline=INK,width=3)
+    return im.filter(ImageFilter.GaussianBlur(2.0))
+def crates():
+    L=Image.new('RGBA',(BW,BH),(0,0,0,0)); d=ImageDraw.Draw(L)
+    d.rectangle((0,2150,BW,BH),fill=(120,150,75),outline=INK,width=8)
+    for x0 in (120,1220):
+        d.rectangle((x0,2020,x0+280,2150),fill=(200,90,60),outline=INK,width=7)
+        for k in range(3): d.line((x0,2050+k*33,x0+280,2050+k*33),fill=(150,60,40),width=5)
+    d.ellipse((760,2080,880,2150),fill=(235,235,230),outline=INK,width=6)
+    return L
 SET=getattr(M,'SET','office')
-BG,DESK={'bbq':(bbq_bg,bbq_table),'factory':(factory_bg,conveyor)}.get(SET,(office,desk_layer)); BG,DESK=BG(),DESK()
+BG,DESK={'bbq':(bbq_bg,bbq_table),'factory':(factory_bg,conveyor),'farm':(lambda:farm_bg(0),crates)}.get(SET,(office,desk_layer)); BG,DESK=BG(),DESK()
+BG2=farm_bg(1) if SET=='farm' else BG
 # ---------------- timeline
 INTRO=2.0; EST=1.6
-starts=[]; t=INTRO+EST
+starts=[]; t=INTRO+EST; SKIPS=[]
 for i,v in enumerate(VO):
+    if LINES[i][5].get('skip'): SKIPS.append((t+0.2,t+1.8,LINES[i][5]['skip'])); t+=1.8
     t+=LINES[i][5].get('pre',0.2); starts.append(t); t+=v['dur']
     if LINES[i][5].get('card'): t+=0.6
 STING=t+0.3; t=STING+1.8; BODY_END=t; END=1.0; ENDSPEED=1.5; ENDOFF=3.4; DUR=BODY_END+END; N=int(DUR*FPS)
@@ -166,7 +194,7 @@ POS=getattr(M,'POS',{'mina':560,'minsu':1050,'jihun':250})
 CAST.update(getattr(M,'CAST',{})); NAME.update(getattr(M,'NAME',{})); NCOL.update(getattr(M,'NCOL',{}))
 DEF=getattr(M,'DEFAULT_FACES',{'mina':'normal','minsu':'serious','jihun':'normal'}); BOSS=getattr(M,'BOSS','minsu')
 def compose(t,i,lt):
-    img=BG.copy(); d=ImageDraw.Draw(img)
+    img=(BG2 if (i is not None and any(LINES[k][5].get('harvest') for k in range(i+1))) else BG).copy(); d=ImageDraw.Draw(img)
     est=t<INTRO+EST
     if i is None:
         who_talk=None; faces=dict(DEF); ex={}
@@ -224,9 +252,9 @@ def card(fr,ko,th,lt):
     L=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(L); y=int(1130-60*(1-s))
     d.rounded_rectangle((110,y-150,W-110,y+150),40,fill=(255,250,235,int(245*s)),outline=INK+(int(255*s),),width=8); fr.alpha_composite(L)
     z1=110
-    while twidth(ko,z1)>W-280: z1-=4
+    while twidth(ko,z1)>W-360: z1-=4
     z2=62
-    while twidth(th,z2)>W-280: z2-=2
+    while twidth(th,z2)>W-360: z2-=2
     text(fr,ko,W/2,y-55,z1,RED,700,0,INK,int(255*s)); text(fr,th,W/2,y+80,z2,NAVY,700,0,INK,int(255*s))
 def title_card(t):
     fr=compose(INTRO+EST,None,0).filter(ImageFilter.GaussianBlur(10))
@@ -247,6 +275,10 @@ for fi in range(N):
     t=fi/FPS
     if t>=BODY_END: p.stdin.write(endframes[min(len(endframes)-1,int((ENDOFF+(t-BODY_END)*ENDSPEED)*FPS))]); continue
     if t<INTRO: p.stdin.write(title_card(t).convert('RGB').tobytes()); continue
+    sk=[x for x in SKIPS if x[0]<=t<x[1]]
+    if sk:
+        a,b,txt=sk[0]; fr=BG2.crop((int(BW/2-700),900,int(BW/2+700),900+int(1400*H/W))).resize((W,H)).filter(ImageFilter.GaussianBlur(8)); fr.alpha_composite(Image.new('RGBA',(W,H),(27,38,79,140)))
+        text(fr,txt,W/2,900,96,YEL,700,10,INK,int(255*ease((t-a)/0.3))); p.stdin.write(fr.convert('RGB').tobytes()); continue
     if t>=STING:
         fr=compose(t,len(LINES)-1,9); header(fr); lt=t-STING
         pop(fr,'ปิ๊งป่อง!',lt,YEL,640,150)

@@ -33,6 +33,7 @@ for i,L in enumerate(LINES):
     if ex.get('slap'): add(slap,s-0.2)
     if ex.get('shake'): add(boing,s-0.15)
     if ex.get('q'): add(slide,s+0.1)
+    if ex.get('skip'): add(whoosh,s-ex.get('pre',0.2)-1.7); add(ding(1568),s-ex.get('pre',0.2)-1.4)
     if ex.get('bell'): add(ding(1318),s+L_dur(i)-0.2); add(ding(1046),s+L_dur(i)+0.15)
     if ex.get('card'): add(ding(1318),s+0.4); add(ding(1760),s+0.55)
     if ex.get('pop') and not ex.get('slap'): add(swish,s+0.2)
@@ -48,6 +49,10 @@ SETN=getattr(importlib.import_module(sys.argv[1]),'SET','office')
 if SETN=='factory':
     amb+=(0.03*np.sin(2*np.pi*60*t)+0.015*np.sin(2*np.pi*120*t))*(t<BE)
     for k_ in range(int(DUR/2.5)): add(0.12*np.sin(2*np.pi*90*X(0.15))*np.exp(-X(0.15)*25),rng.uniform(INTRO,BE))
+if SETN=='farm':
+    for k_ in range(int(DUR/1.7)):
+        x_=X(0.12); add(0.05*np.sin(2*np.pi*(3200+800*np.sin(2*np.pi*40*x_))*x_)*np.sin(np.pi*x_/0.12),rng.uniform(INTRO,BE))
+    amb*=0.6
 if SETN=='bbq':
     sz=rng.normal(0,1,n); sz=sz-np.convolve(sz,np.ones(8)/8,'same'); amb+=0.025*sz*(1+0.5*np.sin(2*np.pi*0.3*t))*(t<BE)
 bed=mus*0.45+sfx+amb; bed=bed/np.max(np.abs(bed))*0.5
