@@ -3,7 +3,7 @@ import math, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 WW,WH=2400,2880; GROUND=2380; OUT=(38,28,30)
 SKY={'predawn':((14,20,52),(40,46,96)),'dawn':((60,70,140),(250,170,120)),'morning':((120,180,235),(215,232,245)),'late_morning':((105,170,235),(205,228,245)),
-     'noon':((90,160,235),(200,225,245)),'afternoon':((110,165,225),(240,225,200)),'golden':((130,160,210),(250,200,130)),'sunset':((70,70,140),(250,140,90))}
+     'noon':((90,160,235),(200,225,245)),'afternoon':((110,165,225),(240,225,200)),'golden':((130,160,210),(250,200,130)),'sunset':((70,70,140),(250,140,90)),'night':((8,10,24),(20,26,52)),'late':((5,6,16),(12,16,34))}
 def noise(h,w,sc,seed):
     r=np.random.default_rng(seed); n=r.normal(0,1,(h//sc+2,w//sc+2)).astype(np.float32)
     im=Image.fromarray(((n-n.min())/(n.max()-n.min())*255).astype('uint8')).resize((w,h),Image.BICUBIC)
@@ -98,15 +98,24 @@ def greenhouse(tod):
         d.arc((cx-w/2,y-h,cx+w/2,y+h*0.9),180,360,fill=(205,210,215),width=10)
     L=Image.new('RGBA',(WW,WH),(255,255,250,0)); ImageDraw.Draw(L).ellipse((300,-600,2100,1200),fill=(255,255,240,140)); im.alpha_composite(L.filter(ImageFilter.GaussianBlur(160)))
     d.rectangle((0,2000,WW,WH),fill=(120,100,80))
-    for side in(-1,1):  # raised beds with strawberries in perspective
-        for k in range(14):
-            t=k/13; x0=WW/2+side*(220+t*900); y=1700+t*650; w=(60+t*190)
-            d.rectangle((x0-w,y,x0+w,y+50+t*80),fill=(240,240,245),outline=(150,150,155),width=3)
+    for side in(-1,1):  # แปลงพริกเรียงลึกเข้าไป
+        for k in range(16):
+            t=k/15; x0=WW/2+side*(200+t*950); y=1650+t*700; w=(50+t*200)
+            d.rectangle((x0-w,y+20*t,x0+w,y+40+t*70),fill=(40,40,44))
             r=np.random.default_rng(k+(side>0)*50)
-            for j in range(5):
-                lx=x0+r.uniform(-w,w); d.ellipse((lx-30*t-14,y-40*t-14,lx+30*t+14,y+10),fill=(70,140,70))
-                fx=lx+r.uniform(-15,15); fy=y+30+40*t; s=8+16*t
-                d.polygon([(fx-s,fy-s*0.5),(fx+s,fy-s*0.5),(fx,fy+s*1.3)],fill=(215,35,45)); d.ellipse((fx-s,fy-s*0.9,fx+s,fy+s*0.4),fill=(215,35,45))
+            for j in range(6):
+                lx=x0+r.uniform(-w,w); hh=120+380*t
+                d.line((lx,y+20,lx,y-hh*0.7),fill=(70,110,50),width=max(2,int(3+5*t)))
+                for q in range(5):
+                    bx=lx+r.uniform(-60,60)*(0.3+t); by=y-hh*r.uniform(0.3,0.9); rr=14+34*t
+                    d.ellipse((bx-rr,by-rr*0.7,bx+rr,by+rr*0.7),fill=(60+r.integers(0,30),125+r.integers(0,30),55))
+                for q in range(3):
+                    fx=lx+r.uniform(-50,50)*(0.3+t); fy=y-hh*r.uniform(0.3,0.7); L=10+40*t
+                    d.line((fx,fy,fx+3,fy+L),fill=(210,40,35) if r.random()<0.6 else (90,150,50),width=max(3,int(4+8*t)))
+    d.rectangle((WW/2-30,2000,WW/2+30,2050),fill=(110,90,70))
+    d.rectangle((640,1150,668,2380),fill=(150,155,160),outline=OUT,width=3)  # เสาโรงเรือน
+    for x0,c in [(1700,(42,106,176)),(1750,(210,60,50))]: d.rectangle((x0-130,2240,x0+130,2380),fill=c,outline=OUT,width=5)
+    d.rectangle((1580,2100,1830,2240),fill=(42,106,176),outline=OUT,width=5)
     return im
 def dorm(tod):
     im=Image.new('RGBA',(WW,WH),(200,190,170,255)); d=ImageDraw.Draw(im)
@@ -123,6 +132,32 @@ def dorm(tod):
     for x0,c in [(300,(120,150,200)),(900,(200,120,120))]: d.rounded_rectangle((x0,2150,x0+620,2330),40,fill=c,outline=OUT,width=6)
     d.line((0,980,WW,980),fill=(90,80,70),width=6)
     for k,x in enumerate((200,330,460)): d.rectangle((x,990,x+90,1150),fill=[(240,140,60),(70,160,80),(140,80,170)][k],outline=OUT,width=3)  # work shirts hanging
+    return im
+def photo(d,x,y,w=150,h=200):
+    d.rectangle((x,y,x+w,y+h),fill=(150,110,70),outline=OUT,width=5); d.rectangle((x+12,y+12,x+w-12,y+h-12),fill=(170,200,220))
+    d.ellipse((x+25,y+70,x+70,y+115),fill=(120,80,60)); d.rectangle((x+25,y+115,x+70,y+h-12),fill=(110,150,95))
+    d.ellipse((x+80,y+90,x+120,y+130),fill=(130,90,65)); d.rectangle((x+80,y+130,x+120,y+h-12),fill=(240,240,240))
+def calendar(d,x,y):
+    d.rectangle((x,y,x+200,y+260),fill=(245,240,230),outline=OUT,width=4); d.rectangle((x,y,x+200,y+60),fill=(200,50,50))
+    for r_ in range(5):
+        for k in range(6): d.rectangle((x+15+k*30,y+80+r_*34,x+30+k*30,y+95+r_*34),fill=(80,80,80))
+def room(tod):
+    im=dorm(tod); d=ImageDraw.Draw(im)
+    calendar(d,1180,1100); photo(d,1450,1150)
+    d.rounded_rectangle((1880,1840,2040,2060),20,fill=(235,235,235),outline=OUT,width=6); d.rectangle((1905,1880,2015,2010),fill=(255,110,40))  # ฮีตเตอร์
+    L=Image.new('RGBA',(WW,WH),(0,0,0,0)); ImageDraw.Draw(L).ellipse((1600,1650,2350,2400),fill=(255,120,40,70)); im.alpha_composite(L.filter(ImageFilter.GaussianBlur(120)))
+    d=ImageDraw.Draw(im); d.ellipse((1180,380,1240,440),fill=(255,240,190)); d.line((1210,0,1210,380),fill=(60,60,60),width=4)  # หลอดไฟ
+    return im
+def home(tod):
+    im=Image.new('RGBA',(WW,WH),(110,78,50,255)); d=ImageDraw.Draw(im); r=np.random.default_rng(41)
+    for x in range(0,WW,120): c=int(r.integers(-12,12)); d.rectangle((x,0,x+116,2050),fill=(110+c,78+c,50+c)); d.line((x,0,x,2050),fill=(70,48,30),width=6)
+    d.rectangle((0,2050,WW,WH),fill=(150,120,80))
+    for y in range(2100,WH,70): d.line((0,y,WW,y),fill=(130,100,65),width=4)
+    d.rectangle((700,400,1700,430),fill=(250,255,250)); L=Image.new('RGBA',(WW,WH),(0,0,0,0)); ImageDraw.Draw(L).ellipse((300,0,2100,1400),fill=(230,255,245,70)); im.alpha_composite(L.filter(ImageFilter.GaussianBlur(160)))
+    d=ImageDraw.Draw(im); calendar(d,250,900); photo(d,1900,850)
+    d.rectangle((1500,1500,2300,2200),fill=(230,240,240),outline=(200,210,210),width=4)  # มุ้ง
+    for x in range(1500,2300,40): d.line((x,1500,x,2200),fill=(210,220,222),width=2)
+    d.ellipse((300,1700,520,1920),fill=(120,170,220),outline=OUT,width=6); d.line((410,1920,410,2200),fill=(220,220,220),width=12)  # พัดลม
     return im
 def van_in(tod):
     im=Image.new('RGBA',(WW,WH),(70,72,80,255)); d=ImageDraw.Draw(im)
@@ -168,7 +203,7 @@ def van_out(tod):
     for x in range(0,WW,260): d.rectangle((x,2290,x+140,2310),fill=(230,220,150))
     for x in range(100,WW,600): pole(d,x,1500,2150)
     return im
-BUILD={'orchard':lambda t:orchard(t,'small'),'harvest':lambda t:orchard(t,'big'),'bagged':lambda t:orchard(t,'bag'),'fields':fields,'greenhouse':greenhouse,'dorm':dorm,'van_in':van_in,'lunch':lunch,'yard':yard,'van_out':van_out}
+BUILD={'room':room,'home':home,'orchard':lambda t:orchard(t,'small'),'harvest':lambda t:orchard(t,'big'),'bagged':lambda t:orchard(t,'bag'),'fields':fields,'greenhouse':greenhouse,'dorm':dorm,'van_in':van_in,'lunch':lunch,'yard':yard,'van_out':van_out}
 def draw_van(d,x,y,lights=True):
     d.rounded_rectangle((x,y-330,x+700,y-60),50,fill=(240,240,245),outline=OUT,width=8); d.polygon([(x+520,y-330),(x+700,y-200),(x+700,y-330)],fill=(240,240,245))
     for k in range(3): d.rounded_rectangle((x+60+k*150,y-300,x+190+k*150,y-200),15,fill=(120,150,190),outline=OUT,width=5)
