@@ -213,7 +213,7 @@ CAST = {
 
 # ---------- สไตล์ "เส้นขอบ + ตัวแคปซูล" (เรียนรู้จากหลักการการ์ตูนเล่าเรื่อง ไม่ลอกตัวละคร) ----------
 OUT=(25,22,28)
-def draw_outline_char(d, cx, ground, height, spec, face='normal', view='front', prop=None, shake=0.0):
+def draw_outline_char(d, cx, ground, height, spec, face='normal', view='front', prop=None, shake=0.0, talk=False):
     """หัวกลมใหญ่สีผิว + ตัวแคปซูลสีเสื้อ + แขนขาเส้นเดียว · ขอบดำหนา"""
     u=height/1000.0; s=lambda v:v*u; lw=max(3,int(s(9)))
     skin=SKIN[spec.get('skin','medium')]; top=spec.get('top',(90,120,200)); hc=spec.get('hair_color',(28,26,30))
@@ -269,18 +269,20 @@ def draw_outline_char(d, cx, ground, height, spec, face='normal', view='front', 
     ey=hy+hr*0.05; ex=hr*0.36
     for sd in(-1,1):
         px=x+sd*ex
-        if face=='happy': d.arc((px-s(22),ey-s(14),px+s(22),ey+s(18)),200,340,fill=OUT,width=lw)
+        if face in('happy','laugh'): d.arc((px-s(22),ey-s(14),px+s(22),ey+s(18)),200,340,fill=OUT,width=lw)
         elif face=='tired':
             d.ellipse((px-s(28),ey-s(4),px+s(28),ey+s(40)),fill=_shade(skin,0.78)); d.chord((px-s(16),ey-s(16),px+s(16),ey+s(16)),0,180,fill=OUT)
         elif face=='scared': d.ellipse((px-s(18),ey-s(22),px+s(18),ey+s(22)),fill=(255,255,255),outline=OUT,width=max(2,lw//2)); d.ellipse((px-s(7),ey-s(7),px+s(7),ey+s(7)),fill=OUT)
         else: d.ellipse((px-s(13),ey-s(16),px+s(13),ey+s(16)),fill=OUT)
-        tilt=s(10) if face in('scared','tired') else 0
+        tilt=s(10) if face in('scared','tired') else (-s(16) if face=='serious' else 0)
         d.line((px-s(26),ey-hr*0.32-(tilt if sd>0 else -tilt)*0.5,px+s(26),ey-hr*0.32+(tilt if sd>0 else -tilt)*0.5),fill=OUT,width=max(2,int(lw*0.8)))
         if spec.get('blush') or age in('child','toddler'): d.ellipse((px+sd*s(10)-s(26),ey+hr*0.25,px+sd*s(10)+s(26),ey+hr*0.25+s(18)),fill=(240,150,150))
     d.line((x+s(2),hy+hr*0.18,x-s(10),hy+hr*0.34),fill=OUT,width=max(2,lw//2)); d.line((x-s(10),hy+hr*0.34,x+s(8),hy+hr*0.36),fill=OUT,width=max(2,lw//2))
     my=hy+hr*0.55
-    if face=='happy': d.arc((x-s(30),my-s(22),x+s(30),my+s(14)),20,160,fill=OUT,width=lw)
-    elif face=='scared': d.ellipse((x-s(16),my-s(14),x+s(16),my+s(18)),fill=OUT)
+    if face=='laugh' or (talk and face=='happy'): d.chord((x-s(34),my-s(16),x+s(34),my+s(40)),0,180,fill=OUT); d.chord((x-s(20),my+s(14),x+s(20),my+s(36)),0,180,fill=(220,90,100))
+    elif face=='happy': d.arc((x-s(30),my-s(22),x+s(30),my+s(14)),20,160,fill=OUT,width=lw)
+    elif face=='scared': d.ellipse((x-s(16),my-s(14),x+s(16),my+s(18+(10 if talk else 0))),fill=OUT)
+    elif talk: d.ellipse((x-s(20),my-s(10),x+s(20),my+s(22)),fill=OUT)
     else: d.line((x-s(18),my,x+s(18),my),fill=OUT,width=max(2,int(lw*0.8)))
     g=spec.get('glasses')
     if g:
