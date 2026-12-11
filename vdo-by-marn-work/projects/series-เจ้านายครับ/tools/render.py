@@ -100,7 +100,7 @@ starts=[]; t=INTRO+EST
 for i,v in enumerate(VO):
     t+=LINES[i][5].get('pre',0.2); starts.append(t); t+=v['dur']
     if LINES[i][5].get('card'): t+=0.6
-STING=t+0.3; t=STING+1.8; BODY_END=t; END=2.0; ENDSPEED=2.5; DUR=BODY_END+END; N=int(DUR*FPS)
+STING=t+0.3; t=STING+1.8; BODY_END=t; END=1.0; ENDSPEED=1.5; ENDOFF=3.4; DUR=BODY_END+END; N=int(DUR*FPS)
 json.dump({'starts':starts,'sting':STING,'body_end':BODY_END,'dur':DUR,'est':INTRO},open(D+'timeline.json','w'))
 def line_at(t):
     i=None
@@ -152,7 +152,7 @@ def header(fr):
     L=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(L)
     d.rounded_rectangle((40,70,W-40,170),50,fill=NAVY+(235,)); fr.alpha_composite(L)
     text(fr,M.TITLE,W/2,122,44,WHITE,700)
-    text(fr,M.EP+' · '+M.EPNAME,W/2,215,40,WHITE,600,6,INK)
+    text(fr,M.EPNAME,W/2,215,40,WHITE,600,6,INK)
     text(fr,'ภาพประกอบและเสียงพากย์สร้างด้วย AI',W/2,1880,28,WHITE,400,3,INK)
 def subtitle(fr,i,lt):
     who=LINES[i][0]; tx=LINES[i][2]; z=60; lines=wrap(tx,z,W-120)
@@ -175,9 +175,8 @@ def title_card(t):
     text(fr,'เจ้านายครับ...',W/2,700,100,WHITE,700,10,INK,int(255*a))
     text(fr,'คำนี้แปลว่าอะไรเหรอ?!',W/2,830,100,YEL,700,10,INK,int(255*ease((t-0.25)/0.35)))
     b=ease((t-0.6)/0.3); L=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(L)
-    d.rounded_rectangle((300,960,780,1050),45,fill=RED+(int(255*b),)); fr.alpha_composite(L)
-    text(fr,M.EP,W/2,1005,52,WHITE,700,0,INK,int(255*b))
-    text(fr,M.EPNAME,W/2,1130,64,WHITE,700,8,INK,int(255*b))
+    fr.alpha_composite(L)
+    text(fr,M.EPNAME,W/2,1040,64,WHITE,700,8,INK,int(255*b))
     text(fr,'ภาพประกอบและเสียงพากย์สร้างด้วย AI',W/2,1880,28,WHITE,400,3,INK)
     return fr
 end=subprocess.run(['ffmpeg','-loglevel','error','-i',R0+'render/test.mp4','-f','rawvideo','-pix_fmt','rgb24','-'],capture_output=True).stdout
@@ -186,7 +185,7 @@ random.seed(1)
 p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-c:v','libx264','-pix_fmt','yuv420p','-crf','20','-preset','veryfast',OUTV],stdin=subprocess.PIPE)
 for fi in range(N):
     t=fi/FPS
-    if t>=BODY_END: p.stdin.write(endframes[min(len(endframes)-1,int((t-BODY_END)*FPS*ENDSPEED))]); continue
+    if t>=BODY_END: p.stdin.write(endframes[min(len(endframes)-1,int((ENDOFF+(t-BODY_END)*ENDSPEED)*FPS))]); continue
     if t<INTRO: p.stdin.write(title_card(t).convert('RGB').tobytes()); continue
     if t>=STING:
         fr=compose(t,len(LINES)-1,9); header(fr); lt=t-STING

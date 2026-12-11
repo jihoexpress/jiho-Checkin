@@ -22,6 +22,10 @@ out=[]
 for i,l in enumerate(L):
     who=l[0]; parts=[]
     for text,dr,dp,pause in l[1]:
+        if text=='(หายใจ)':
+            rng=np.random.default_rng(i); m=int(0.28*SR); x=np.arange(m)/SR
+            b=np.convolve(rng.normal(0,1,m),np.ones(12)/12,'same')*np.sin(np.pi*x/0.28)**2*900
+            parts+=[b.astype(np.float32),np.zeros(int(pause*SR),np.float32)]; continue
         a=seg(who,text,dr,dp); fade=min(len(a)//4,240); a[:fade]*=np.linspace(0,1,fade); a[-fade:]*=np.linspace(1,0,fade)
         parts+= [a, np.zeros(int(pause*SR),np.float32)]
     a=np.concatenate(parts); a=a/max(1,np.max(np.abs(a)))*0.9*32767
