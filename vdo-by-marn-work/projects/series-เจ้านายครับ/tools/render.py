@@ -33,6 +33,7 @@ def text(img,tx,cx,y,z,col,w=700,stroke=0,scol=INK,alpha=255):
         f=fnt(k,w,z); d.text((x,y),s,font=f,fill=col+(alpha,),anchor='lm',stroke_width=stroke,stroke_fill=scol+(alpha,)); x+=f.getlength(s)
     img.alpha_composite(L)
 def wrap(tx,z,maxw):
+    if '\n' in tx: return tx.split('\n')
     words=tx.split(' '); lines=['']
     for wd in words:
         c=(lines[-1]+' '+wd).strip()
