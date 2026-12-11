@@ -61,6 +61,14 @@ for si,sc in enumerate(S.SCENES):
 BODY=t; ENDCARD=1.0; DUR=BODY+ENDCARD; N=int(DUR*FPS)
 json.dump([dict(t0=e['t0'],t1=e['t1'],key=e['key'],say=e['beat'].get('say',[None])[0],fx=e['beat'].get('fx'),scene=e['scene']['id'],tod=e['tod'],cap=e['beat'].get('cap'),shock=any(v.get('face')=='shock' for v in e['beat'].get('st',{}).values())) for e in TL]+[{'body':BODY,'dur':DUR}],open(D+'timeline.json','w'),ensure_ascii=False)
 if len(sys.argv)>2 and sys.argv[2]=='plan': print('total',round(DUR,1)); sys.exit()
+if len(sys.argv)>2 and sys.argv[2]=='export':
+    ex=[]
+    for e in TL:
+        b=e['beat']; item=dict(t0=e['t0'],t1=e['t1'],bg=e['scene']['bg'],sid=e['si'],bi=e['bi'],tod=e['tod'],tod_to=e['tod_to'],cam=list(b.get('cam',('wide',))),
+             st=e['st'],moves=e['moves'],fx=b.get('fx'),cap=b.get('cap'),title=b.get('title'),card=b.get('card'),freeze=bool(b.get('freeze')))
+        if 'say' in b: item['say']=dict(who=b['say'][0],sub=b['say'][2],env=VO[e['key']]['env'])
+        ex.append(item)
+    json.dump(dict(beats=ex,body=BODY,dur=DUR,fps=FPS,names=NAMES,ncol=NCOL),open(sys.argv[3],'w'),ensure_ascii=False); print('exported',len(ex)); sys.exit()
 # ---------- backgrounds cache
 _bg={}
 def BG(name,tod):
