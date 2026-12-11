@@ -94,7 +94,34 @@ def desk_layer():
         d.rectangle((x0+150,2120,x0+180,2150),fill=INK); d.rounded_rectangle((x0+40,2165,x0+290,2200),8,fill=(240,240,240),outline=INK,width=5)
     d.rounded_rectangle((620,2060,700,2150),10,fill=WHITE,outline=INK,width=6); d.arc((690,2080,730,2125),270,90,fill=INK,width=6)
     return L
-BG=office(); DESK=desk_layer()
+def bbq_bg():
+    rng=np.random.default_rng(5); a=np.zeros((BH,BW,3),np.float32); a[:]=(150,95,60)
+    for x in range(0,BW,120): a[:,x:x+120]*=rng.uniform(0.85,1.08); a[:,x:x+4]*=0.6
+    a+=rng.normal(0,5,(BH,BW,1)); yy,xx=np.mgrid[0:BH,0:BW]
+    a*=(0.55+0.6*np.exp(-(((xx-BW/2)/900)**2+((yy-1200)/900)**2)))[...,None]
+    im=Image.fromarray(np.clip(a,0,255).astype('uint8')).convert('RGBA'); d=ImageDraw.Draw(im)
+    # menu boards + lanterns
+    for k,x0 in enumerate((120,560,1000)):
+        d.rectangle((x0,420,x0+400,640),fill=(245,235,210),outline=INK,width=8)
+        for j in range(3): d.line((x0+40,480+j*55,x0+360-k*30,480+j*55),fill=(160,60,40),width=14)
+    for x0 in (300,1300):
+        d.line((x0,0,x0,760),fill=INK,width=5); d.rounded_rectangle((x0-70,760,x0+70,940),50,fill=(220,60,40),outline=INK,width=7)
+    d.rectangle((0,1530,BW,BH),fill=(110,75,50))
+    return im.filter(ImageFilter.GaussianBlur(2.2))
+def bbq_table():
+    L=Image.new('RGBA',(BW,BH),(0,0,0,0)); d=ImageDraw.Draw(L)
+    # hood pipe over grill
+    d.rectangle((770,0,850,1640),fill=(185,190,198),outline=INK,width=7); d.polygon([(690,1640),(930,1640),(880,1560),(740,1560)],fill=(185,190,198),outline=INK)
+    d.rectangle((0,2150,BW,2240),fill=(90,90,95),outline=INK,width=8); d.rectangle((0,2240,BW,BH),fill=(70,50,38),outline=INK,width=8)
+    d.ellipse((610,2080,1010,2200),fill=(60,60,64),outline=INK,width=8)
+    for k in range(6): d.line((650+k*60,2100,640+k*60,2185),fill=(150,150,155),width=6)
+    for k,(x,y) in enumerate([(700,2120),(800,2140),(900,2115)]): d.rounded_rectangle((x,y,x+70,y+30),10,fill=(225,140,120),outline=INK,width=4)
+    d.ellipse((380,2095,480,2170),fill=(240,240,240),outline=INK,width=6); d.ellipse((405,2108,455,2152),fill=(220,40,40))  # call bell
+    for x in (140,1180,1400): d.ellipse((x,2160,x+110,2205),fill=WHITE,outline=INK,width=5); d.ellipse((x+25,2165,x+85,2195),fill=(210,60,40))  # banchan
+    d.rounded_rectangle((1080,2050,1130,2150),10,fill=(90,180,110),outline=INK,width=5)  # soju
+    return L
+SET=getattr(M,'SET','office')
+BG,DESK=(bbq_bg(),bbq_table()) if SET=='bbq' else (office(),desk_layer())
 # ---------------- timeline
 INTRO=2.0; EST=1.6
 starts=[]; t=INTRO+EST
@@ -130,7 +157,8 @@ def compose(t,i,lt):
         if w=='minsu' and est and t>INTRO: x=POS['minsu']+int(700*(1-ease((t-INTRO)/1.3)))
         sh=(random.uniform(-6,6) if (ex.get('shake') and w=='mina') else 0)
         prop=None
-        if w=='minsu' and (i is None or i<5): prop=((240,240,240),60,80)
+        if w=='minsu' and SET=='office' and (i is None or i<5): prop=((240,240,240),60,80)
+        if ex.get('prop') and w in ex['prop']: prop=ex['prop'][w]
         if w=='mina' and ex.get('bread') and lt>1.0: prop=((205,150,80),110,60)
         face=faces.get(w,'normal')
         charlib.draw_outline_char(d,x,2150,1100,CAST[w],face,prop=prop,shake=sh,talk=(talking==w))
@@ -196,12 +224,13 @@ for fi in range(N):
     i=line_at(t); lt=t-starts[i] if i is not None else 0
     fr=compose(t,i,lt); header(fr)
     if i is None:
-        text(fr,'เช้าวันจันทร์ · ออฟฟิศกลางกรุงโซล',W/2,1560,54,WHITE,700,7,INK)
+        text(fr,getattr(M,'PLACE','เช้าวันจันทร์ · ออฟฟิศกลางกรุงโซล'),W/2,1560,54,WHITE,700,7,INK)
     else:
         ex=LINES[i][5]
         if ex.get('slap') and lt<1.2: pop(fr,'ป๊าบ!',lt,WHITE,1180,130)
         if ex.get('pop') and lt>(0.9 if ex.get('slap') else 0.3): pop(fr,ex['pop'],lt-(0.9 if ex.get('slap') else 0.3),YEL,1180,170)
         if ex.get('q'): pop(fr,'???',lt,WHITE,420,110)
+        if ex.get('bell') and lt>VO[i]['dur']-0.25: pop(fr,'ติ๊งต่อง!',lt-VO[i]['dur']+0.25,(255,120,120),420,120)
         if ex.get('card'): card(fr,*ex['card'],lt)
         subtitle(fr,i,lt)
     p.stdin.write(fr.convert('RGB').tobytes())

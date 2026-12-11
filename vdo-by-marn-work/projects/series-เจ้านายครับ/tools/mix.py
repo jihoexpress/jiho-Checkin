@@ -17,6 +17,7 @@ while st<BE:
     st+=b; k+=1
 mus*=np.minimum(1,np.maximum(0,(BE-t)/1.0)); mus[t<0.2]=0
 sfx=np.zeros(n)
+VO=json.load(open(D+'voice.json')); L_dur=lambda i: VO[i]['dur']
 def add(sig,st):
     i0=int(st*sr); i1=min(n,i0+len(sig)); sfx[i0:i1]+=sig[:i1-i0]
 def X(d): return np.arange(int(d*sr))/sr
@@ -32,6 +33,7 @@ for i,L in enumerate(LINES):
     if ex.get('slap'): add(slap,s-0.2)
     if ex.get('shake'): add(boing,s-0.15)
     if ex.get('q'): add(slide,s+0.1)
+    if ex.get('bell'): add(ding(1318),s+L_dur(i)-0.2); add(ding(1046),s+L_dur(i)+0.15)
     if ex.get('card'): add(ding(1318),s+0.4); add(ding(1760),s+0.55)
     if ex.get('pop') and not ex.get('slap'): add(swish,s+0.2)
     if ex.get('pop') and ex.get('slap'): add(ding(1046),s+0.9)
@@ -42,6 +44,8 @@ for k_ in range(int(DUR*3)):
     st_=rng.uniform(INTRO,BE)
     if rng.random()<0.5: add(0.05*rng.normal(0,1,int(0.012*sr))*np.exp(-np.arange(int(0.012*sr))/sr*300),st_)
 amb*=(t<BE)
+if getattr(importlib.import_module(sys.argv[1]),'SET','office')=='bbq':
+    sz=rng.normal(0,1,n); sz=sz-np.convolve(sz,np.ones(8)/8,'same'); amb+=0.025*sz*(1+0.5*np.sin(2*np.pi*0.3*t))*(t<BE)
 bed=mus*0.45+sfx+amb; bed=bed/np.max(np.abs(bed))*0.5
 wv=wave.open(D+'bed.wav','wb'); wv.setnchannels(1); wv.setsampwidth(2); wv.setframerate(sr); wv.writeframes(np.int16(bed*32767).tobytes()); wv.close()
 ins=['-i',D+'bed.wav']; fl=[]
