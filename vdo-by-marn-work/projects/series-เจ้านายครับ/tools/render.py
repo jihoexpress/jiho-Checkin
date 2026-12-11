@@ -120,8 +120,33 @@ def bbq_table():
     for x in (140,1180,1400): d.ellipse((x,2160,x+110,2205),fill=WHITE,outline=INK,width=5); d.ellipse((x+25,2165,x+85,2195),fill=(210,60,40))  # banchan
     d.rounded_rectangle((1080,2050,1130,2150),10,fill=(90,180,110),outline=INK,width=5)  # soju
     return L
+def factory_bg():
+    rng=np.random.default_rng(7); a=np.zeros((BH,BW,3),np.float32); a[:]=(205,210,214)
+    for x in range(0,BW,180): a[:1530,x:x+180]*=rng.uniform(0.93,1.04); a[:1530,x:x+5]*=0.75
+    a+=rng.normal(0,4,(BH,BW,1)); yy,xx=np.mgrid[0:BH,0:BW]
+    a*=(0.7+0.4*np.exp(-(((xx-BW/2)/1000)**2+((yy-900)/900)**2)))[...,None]
+    im=Image.fromarray(np.clip(a,0,255).astype('uint8')).convert('RGBA'); d=ImageDraw.Draw(im)
+    for x0 in (150,650,1150): d.rectangle((x0,330,x0+320,520),fill=(190,215,235),outline=INK,width=7); d.line((x0+160,330,x0+160,520),fill=INK,width=5)
+    d.rounded_rectangle((520,640,1100,800),16,fill=(40,130,70),outline=INK,width=8)
+    ko=fnt('ko',700,96); d.text((810,720),'안전제일',font=ko,fill=WHITE,anchor='mm')
+    for x0 in (60,1350):  # shelves with boxes
+        d.rectangle((x0,900,x0+220,1530),outline=INK,width=8)
+        for y in (1090,1300): d.line((x0,y,x0+220,y),fill=INK,width=8)
+        for y in (930,1130,1340):
+            for k in range(2): d.rectangle((x0+15+k*100,y+60,x0+100+k*100,y+150),fill=(205,160,105),outline=INK,width=5)
+    d.rectangle((0,1530,BW,BH),fill=(150,155,150)); d.rectangle((0,1530,BW,1560),fill=(230,200,40))
+    for x in range(0,BW,80): d.polygon([(x,1530),(x+40,1530),(x+20,1560),(x-20,1560)],fill=INK)
+    return im.filter(ImageFilter.GaussianBlur(2.2))
+def conveyor():
+    L=Image.new('RGBA',(BW,BH),(0,0,0,0)); d=ImageDraw.Draw(L)
+    d.rectangle((0,2150,BW,2215),fill=(60,62,68),outline=INK,width=8)
+    for x in range(30,BW,110): d.ellipse((x,2160,x+50,2210),fill=(150,150,158),outline=INK,width=4)
+    d.rectangle((0,2215,BW,BH),fill=(110,115,112),outline=INK,width=8)
+    for x0,w,h in [(130,170,120),(700,200,140),(1250,160,110)]:
+        d.rectangle((x0,2150-h,x0+w,2150),fill=(210,165,110),outline=INK,width=7); d.line((x0+w/2,2150-h,x0+w/2,2150),fill=(170,120,70),width=10)
+    return L
 SET=getattr(M,'SET','office')
-BG,DESK=(bbq_bg(),bbq_table()) if SET=='bbq' else (office(),desk_layer())
+BG,DESK={'bbq':(bbq_bg,bbq_table),'factory':(factory_bg,conveyor)}.get(SET,(office,desk_layer)); BG,DESK=BG(),DESK()
 # ---------------- timeline
 INTRO=2.0; EST=1.6
 starts=[]; t=INTRO+EST
@@ -137,24 +162,26 @@ def line_at(t):
     return i
 def ease(x): x=max(0,min(1,x)); return 1-(1-x)**3
 # positions in BG coords (wide): ground y=2150 behind desk (desk covers legs)
-POS={'mina':560,'minsu':1050,'jihun':250}
+POS=getattr(M,'POS',{'mina':560,'minsu':1050,'jihun':250})
+CAST.update(getattr(M,'CAST',{})); NAME.update(getattr(M,'NAME',{})); NCOL.update(getattr(M,'NCOL',{}))
+DEF=getattr(M,'DEFAULT_FACES',{'mina':'normal','minsu':'serious','jihun':'normal'}); BOSS=getattr(M,'BOSS','minsu')
 def compose(t,i,lt):
     img=BG.copy(); d=ImageDraw.Draw(img)
     est=t<INTRO+EST
     if i is None:
-        who_talk=None; faces={'mina':'normal','minsu':'serious','jihun':'normal'}; ex={}
+        who_talk=None; faces=dict(DEF); ex={}
     else:
-        L=LINES[i]; who_talk=L[0]; faces={'mina':'normal','minsu':'serious','jihun':'normal'}; faces.update(L[4]); ex=L[5]
+        L=LINES[i]; who_talk=L[0]; faces=dict(DEF); faces.update(L[4]); ex=L[5]
         if i>=5: faces.setdefault('minsu','happy')
     v=VO[i] if i is not None else None
     talking=None
     if v is not None:
         fi=int((t-starts[i])*FPS)
         if 0<=fi<len(v['env']) and v['env'][fi]>0.22 and (fi//3)%2==0: talking=who_talk
-    order=['jihun','mina','minsu']
+    order=sorted(POS,key=lambda k:(k==BOSS,POS[k]))
     for w in order:
         x=POS[w]
-        if w=='minsu' and est and t>INTRO: x=POS['minsu']+int(700*(1-ease((t-INTRO)/1.3)))
+        if w==BOSS and est and t>INTRO: x=POS[BOSS]+int(700*(1-ease((t-INTRO)/1.3)))
         sh=(random.uniform(-6,6) if (ex.get('shake') and w=='mina') else 0)
         prop=None
         if w=='minsu' and SET=='office' and (i is None or i<5): prop=((240,240,240),60,80)
@@ -196,7 +223,11 @@ def card(fr,ko,th,lt):
     if s<=0: return
     L=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(L); y=int(1130-60*(1-s))
     d.rounded_rectangle((110,y-150,W-110,y+150),40,fill=(255,250,235,int(245*s)),outline=INK+(int(255*s),),width=8); fr.alpha_composite(L)
-    text(fr,ko,W/2,y-55,110,RED,700,0,INK,int(255*s)); text(fr,th,W/2,y+80,62,NAVY,700,0,INK,int(255*s))
+    z1=110
+    while twidth(ko,z1)>W-280: z1-=4
+    z2=62
+    while twidth(th,z2)>W-280: z2-=2
+    text(fr,ko,W/2,y-55,z1,RED,700,0,INK,int(255*s)); text(fr,th,W/2,y+80,z2,NAVY,700,0,INK,int(255*s))
 def title_card(t):
     fr=compose(INTRO+EST,None,0).filter(ImageFilter.GaussianBlur(10))
     L=Image.new('RGBA',(W,H),(27,38,79,150)); fr.alpha_composite(L)

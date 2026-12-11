@@ -5,6 +5,7 @@ env=dict(os.environ, SSL_CERT_FILE='/root/.ccr/ca-bundle.crt')
 # 3 เสียงไม่ซ้ำกัน: มีนา=หญิงไทย · มินซู=ชายเกาหลี (พูดเกาหลี + ไทยสำเนียงเกาหลี) · จีฮุน=ชายไทย
 V={'mina':('th-TH-PremwadeeNeural',4,4),'minsu':('ko-KR-HyunsuMultilingualNeural',-4,-2),'jihun':('th-TH-NiwatNeural',6,6)}
 EQ={'mina':'highpass=f=90,equalizer=f=3000:t=q:w=1:g=2','minsu':'highpass=f=70,equalizer=f=150:t=q:w=1:g=2','jihun':'highpass=f=80,equalizer=f=2500:t=q:w=1:g=1.5'}
+V.update(getattr(importlib.import_module(sys.argv[1]),'VOICES',{})); EQ.update(getattr(importlib.import_module(sys.argv[1]),'EQ',{}))
 SR=48000
 def seg(who,text,dr,dp):
     v,r,p=V[who]; r+=dr; p+=dp

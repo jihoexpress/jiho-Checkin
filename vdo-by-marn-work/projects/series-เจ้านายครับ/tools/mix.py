@@ -44,7 +44,11 @@ for k_ in range(int(DUR*3)):
     st_=rng.uniform(INTRO,BE)
     if rng.random()<0.5: add(0.05*rng.normal(0,1,int(0.012*sr))*np.exp(-np.arange(int(0.012*sr))/sr*300),st_)
 amb*=(t<BE)
-if getattr(importlib.import_module(sys.argv[1]),'SET','office')=='bbq':
+SETN=getattr(importlib.import_module(sys.argv[1]),'SET','office')
+if SETN=='factory':
+    amb+=(0.03*np.sin(2*np.pi*60*t)+0.015*np.sin(2*np.pi*120*t))*(t<BE)
+    for k_ in range(int(DUR/2.5)): add(0.12*np.sin(2*np.pi*90*X(0.15))*np.exp(-X(0.15)*25),rng.uniform(INTRO,BE))
+if SETN=='bbq':
     sz=rng.normal(0,1,n); sz=sz-np.convolve(sz,np.ones(8)/8,'same'); amb+=0.025*sz*(1+0.5*np.sin(2*np.pi*0.3*t))*(t<BE)
 bed=mus*0.45+sfx+amb; bed=bed/np.max(np.abs(bed))*0.5
 wv=wave.open(D+'bed.wav','wb'); wv.setnchannels(1); wv.setsampwidth(2); wv.setframerate(sr); wv.writeframes(np.int16(bed*32767).tobytes()); wv.close()
