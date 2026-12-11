@@ -1,0 +1,260 @@
+# เครื่องเล่นแอนิเมชัน: อ่าน script.py → สร้างไทม์ไลน์ → เรนเดอร์เฟรม (แบ่งช่วงให้หลายโปรเซส)
+import sys, os, json, math, random, subprocess
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
+import script as S, rig, bgs
+D=sys.argv[1]; VO=json.load(open(D+'voice.json'))
+W,H,FPS=1080,1920,24
+R0='/tmp/claude-0/s/151178711689/scratchpad/'
+FK=R0+'fonts/package/files/kanit-%s-%s-normal.woff'; FKR='/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc'
+NAVY=(27,38,79); RED=(200,16,32); WHITE=(255,255,255); YEL=(255,214,60); INK=(25,22,28)
+_fc={}
+def fnt(k,w,z):
+    key=(k,w,z)
+    if key not in _fc: _fc[key]=ImageFont.truetype(FKR,z) if k=='ko' else ImageFont.truetype(FK%(k,w),z,layout_engine=ImageFont.Layout.RAQM)
+    return _fc[key]
+def kind(ch):
+    o=ord(ch)
+    if 0x0E00<=o<=0x0E7F: return 'thai'
+    if 0xAC00<=o<=0xD7AF or 0x3130<=o<=0x318F: return 'ko'
+    return 'latin'
+def runs(tx):
+    out=[]
+    for ch in tx:
+        k=kind(ch) if ch!=' ' else (out[-1][0] if out else 'latin')
+        if out and out[-1][0]==k: out[-1][1]+=ch
+        else: out.append([k,ch])
+    return out
+def tw(tx,z,w=700): return sum(fnt(k,w,z).getlength(s) for k,s in runs(tx))
+def text(img,tx,cx,y,z,col,w=700,stroke=0,scol=INK,alpha=255):
+    L=Image.new('RGBA',img.size,(0,0,0,0)); d=ImageDraw.Draw(L); x=cx-tw(tx,z,w)/2
+    for k,s in runs(tx):
+        f=fnt(k,w,z); d.text((x,y),s,font=f,fill=col+(alpha,),anchor='lm',stroke_width=stroke,stroke_fill=scol+(alpha,)); x+=f.getlength(s)
+    img.alpha_composite(L)
+def ease(x): x=max(0,min(1,x)); return x*x*(3-2*x)
+NAMES=S.NAMES
+NCOL=S.NCOL
+ACTORS=list(NAMES)
+# ---------- build timeline
+GAP=0.22
+TL=[]; t=0.0
+for si,sc in enumerate(S.SCENES):
+    state={a:dict(x=0,vis=False,act='stand',face='neutral',facing=0,prop=None,look=0,shake=0) for a in ACTORS}
+    for a,v in sc['st'].items(): state[a].update(v); state[a].setdefault('vis',True)
+    for a,v in sc['st'].items():
+        if 'vis' not in v: state[a]['vis']=True
+    tod=sc['tod']
+    for bi,b in enumerate(sc['beats']):
+        key=f'{si}_{bi}'; dur=b.get('dur',0)
+        if 'say' in b: dur=VO[key]['dur']+GAP+0.25
+        st0={a:dict(v) for a,v in state.items()}
+        st1={a:dict(v) for a,v in state.items()}
+        for a,v in b.get('st',{}).items():
+            st1[a].update(v)
+            if 'vis' not in v and a in b.get('st',{}): st1[a]['vis']=st1[a].get('vis',True) if a in sc['st'] or st0[a]['vis'] else True
+        moves={a:(st0[a]['x'],v['to']) for a,v in b.get('st',{}).items() if 'to' in v}
+        TL.append(dict(t0=t,t1=t+dur,si=si,bi=bi,key=key,beat=b,scene=sc,st=st1,moves=moves,tod=tod,tod_to=b.get('tod_to')))
+        for a,(x0,x1) in moves.items(): st1[a]['x']=x1; st1[a].pop('to',None)
+        if b.get('tod_to'): tod=b['tod_to']
+        state=st1; t+=dur
+BODY=t; ENDCARD=1.0; DUR=BODY+ENDCARD; N=int(DUR*FPS)
+json.dump([dict(t0=e['t0'],t1=e['t1'],key=e['key'],say=e['beat'].get('say',[None])[0],fx=e['beat'].get('fx'),scene=e['scene']['id'],tod=e['tod'],cap=e['beat'].get('cap'),music=e['beat'].get('music'),bg=e['scene']['bg'],shock=any(v.get('face')=='shock' for v in e['beat'].get('st',{}).values())) for e in TL]+[{'body':BODY,'dur':DUR}],open(D+'timeline.json','w'),ensure_ascii=False)
+if len(sys.argv)>2 and sys.argv[2]=='plan': print('total',round(DUR,1)); sys.exit()
+if len(sys.argv)>2 and sys.argv[2]=='export':
+    ex=[]
+    for e in TL:
+        b=e['beat']; item=dict(t0=e['t0'],t1=e['t1'],bg=e['scene']['bg'],sid=e['si'],bi=e['bi'],tod=e['tod'],tod_to=e['tod_to'],cam=list(b.get('cam',('wide',))),
+             st=e['st'],moves=e['moves'],fx=b.get('fx'),cap=b.get('cap'),title=b.get('title'),card=b.get('card'),freeze=bool(b.get('freeze')),music=b.get('music'),chat=b.get('chat'),phone=bool(e['scene'].get('phone')),cut=bool(e['scene'].get('cut')),sfirst=e['bi']==0,dur=e['t1']-e['t0'])
+        if 'say' in b: item['say']=dict(who=b['say'][0],sub=b['say'][2],env=VO[e['key']]['env'])
+        ex.append(item)
+    json.dump(dict(beats=ex,body=BODY,dur=DUR,fps=FPS,names=NAMES,ncol=NCOL),open(sys.argv[3],'w'),ensure_ascii=False); print('exported',len(ex)); sys.exit()
+# ---------- backgrounds cache
+_bg={}
+def BG(name,tod):
+    k=(name,tod)
+    if k not in _bg: _bg[k]=bgs.BUILD[name](tod)
+    return _bg[k]
+STRIP={}
+GRADE={'predawn':((0.55,0.6,0.95),(0,0,10)),'dawn':((0.95,0.82,0.85),(10,0,0)),'morning':((1,1,1),(0,0,0)),'late_morning':((1.02,1.02,1),(0,0,0)),'noon':((1.04,1.04,1.02),(0,0,0)),
+       'afternoon':((1.05,1.0,0.92),(4,0,0)),'golden':((1.08,0.96,0.8),(10,4,0)),'sunset':((1.05,0.82,0.75),(14,0,8))}
+def grade_arr(a,tod,tod_to,k):
+    m0,a0=GRADE[tod]
+    if tod_to: m1,a1=GRADE[tod_to]; m=[m0[i]*(1-k)+m1[i]*k for i in range(3)]; ad=[a0[i]*(1-k)+a1[i]*k for i in range(3)]
+    else: m,ad=m0,a0
+    return np.clip(a*np.array(m,np.float32)+np.array(ad,np.float32),0,255)
+VIG=None
+def vignette():
+    global VIG
+    if VIG is None:
+        yy,xx=np.mgrid[0:H,0:W]; VIG=np.clip(1-0.35*(((xx-W/2)/(W*0.7))**2+((yy-H/2)/(H*0.75))**2),0.55,1)[...,None].astype(np.float32)
+    return VIG
+PROPS={'cabbage':('fruit',(140,190,90),95),'radish':('fruit',(245,245,235),70),'strawberry':('fruit',(220,40,50),45),'green':('fruit',(170,205,95),28),
+       'bigpear':('fruit',(212,170,90),85),'jar':('fruit',(170,110,60),55),'envelope':('envelope',(250,245,230),70),'bagw':('bag',(232,218,175),50),
+       'bucket':('bucket',(70,120,200),70),'bowl':('bowl',(240,240,240),65)}
+def prop_of(v):
+    p=v.get('prop')
+    if not p: return None
+    if isinstance(p,tuple): p=p[0]
+    return PROPS.get(p)
+def actor_x(e,a,t):
+    st=e['st'][a]
+    if a in e['moves']:
+        x0,x1=e['moves'][a]; md=min(e['t1']-e['t0'], abs(x1-x0)/380.0+0.01); k=min(1,(t-e['t0'])/md)
+        # ออกตัว-หยุดนุ่มๆ (ไม่กระตุก)
+        kk=k if md<0.8 else (k*k*(3-2*k))*0.35+k*0.65
+        return x0+(x1-x0)*kk, k<1, (1 if x1>x0 else -1)
+    return st['x'],False,st.get('facing',1)
+def speaker_mouth(e,a,t):
+    b=e['beat']
+    if 'say' in b and b['say'][0]==a:
+        env=VO[e['key']]['env']; fi=int((t-e['t0'])*30)
+        if 0<=fi<len(env): return env[fi]*1.3 if env[fi]>0.12 else 0
+    return 0.0
+SEAT_Y={'van_in':2380}
+def gesture(e,a,t):
+    b=e['beat']
+    if 'say' in b and b['say'][0]==a:
+        env=VO[e['key']]['env']; fi=int((t-e['t0'])*30); w=env[max(0,fi-8):fi+8]
+        if w: return min(1,sum(w)/len(w)*1.6)
+    return 0.0
+def draw_world(e,t):
+    sc=e['scene']; name=sc['bg']; lt=t-e['t0']; d_=e['t1']-e['t0']
+    img=BG(name,e['tod']).copy(); d=ImageDraw.Draw(img)
+    if name=='van_in':
+        if e['tod'] not in STRIP: STRIP[e['tod']]=bgs.van_window_strip(e['tod'])
+        if e['tod_to'] and e['tod_to'] not in STRIP: STRIP[e['tod_to']]=bgs.van_window_strip(e['tod_to'])
+        off=int((t*420)%3000); win=STRIP[e['tod']].crop((off,0,off+2400,900))
+        if e['tod_to']: win=Image.blend(win,STRIP[e['tod_to']].crop((off,0,off+2400,900)),ease(lt/d_))
+        img.paste(win,(0,700)); 
+        for x in range(0,WW_ if False else 2400,600): d.rectangle((x,650,x+60,1650),fill=(60,62,70))
+        d.rectangle((0,640,2400,700),fill=(60,62,70)); d.rectangle((0,1600,2400,1680),fill=(60,62,70))
+        for x0 in (250,1050,1650): d.rounded_rectangle((x0-50,1500,x0+450,2300),60,fill=(40,45,70),outline=INK,width=8)
+    if name=='van_out':
+        vx=-800+lt/d_*3000; bgs.draw_van(d,vx,2400+math.sin(t*20)*4,True)
+    # fx behind actors
+    fx=e['beat'].get('fx')
+    if fx=='alarm':
+        sh=math.sin(t*60)*12; d.rounded_rectangle((1950+sh,1960,2080+sh,2060),20,fill=(220,60,50),outline=INK,width=6); d.ellipse((1975+sh,1975,2055+sh,2045),fill=WHITE)
+        for k in range(3): d.arc((1900+sh-k*30,1920-k*30,2130+sh+k*30,2100+k*30),200,250,fill=INK,width=6)
+    # actors (sorted so speaker/front drawn last)
+    order=sorted([a for a in ACTORS if e['st'][a]['vis']],key=lambda a:e['st'][a]['x'])
+    heads={}
+    for a in order:
+        st=e['st'][a]; x,moving,mdir=actor_x(e,a,t); act=st.get('act','stand'); facing=st.get('facing',1)
+        if moving: act='walk'; facing=mdir
+        ground=bgs.GROUND+(0 if name!='van_in' else -120)
+        mouth=speaker_mouth(e,a,t); g=gesture(e,a,t)
+        hsc=rig.CHARS[a]['height']; phase=(abs(x-e['moves'][a][0])/(464*hsc)) if a in e['moves'] else 0
+        bl=((t+hash(a)%7*0.37)%3.6)<0.12
+        sh=(math.sin(t*55)*7 if st.get('shake') else 0)
+        heads[a]=rig.draw(d,a,x,ground,1000,t=t,act=act,phase=phase,gest=g,face=st.get('face','normal'),mouth=mouth,blink=bl,facing=facing,prop=prop_of(st),look=st.get('look',0),shake=sh)
+    # fx in front
+    if fx in('thin_k','thin_b','bag_k','bag_b'):
+        who='kim' if fx.endswith('_k') else 'boy'
+        x,_,_=actor_x(e,who,t); fac=e['st'][who].get('facing',1); bx=x+fac*230; by=bgs.GROUND-1180
+        d.line((bx-260,by-40,bx+260,by+10),fill=(90,65,45),width=22)
+        if fx=='thin_b':
+            gx=x-fac*160; gy=bgs.GROUND; d.polygon([(gx-70,gy-130),(gx+70,gy-130),(gx+52,gy),(gx-52,gy)],fill=(70,120,200),outline=INK); d.ellipse((gx-70,gy-150,gx+70,gy-110),fill=(160,200,90),outline=INK,width=4)
+        if fx.startswith('thin'):
+            n=max(1,5-int(4*min(1,lt/(d_*0.85))))
+            for k in range(5):
+                fxk=bx-80+k*40; fyk=by+40+abs(k-2)*10
+                if k==2: d.ellipse((fxk-22,fyk-20,fxk+22,fyk+26),fill=(170,205,95),outline=INK,width=4)
+                elif k< 2 and n>k+3 or k>2 and n>k-1 or False: d.ellipse((fxk-14,fyk-12,fxk+14,fyk+16),fill=(160,200,90),outline=INK,width=3)
+            # falling small fruit
+            ph=(lt*1.4)%1
+            d.ellipse((bx+60-12,by+60+ph*600-12,bx+60+12,by+60+ph*600+12),fill=(160,200,90),outline=INK,width=3)
+        else:
+            k=min(1,lt/(d_*0.7)); d.rectangle((bx-30,by+20,bx+30,by+20+90*k+10),fill=(232,218,175),outline=INK,width=4)
+    if fx=='bigdrop':
+        x,_,_=actor_x(e,'boy',t); bx=x+230; by=bgs.GROUND-1150; k=min(1,max(0,(lt-0.8)/0.8))
+        d.line((bx-260,by-40,bx+260,by+10),fill=(90,65,45),width=22)
+        yb=by+40+k*k*900; d.ellipse((bx-26,yb-24,bx+26,yb+30),fill=(170,205,95),outline=INK,width=4)
+    if fx=='spicy' and 'kim' in heads:
+        hx,hy,hr=heads['kim']
+        for k in range(3):
+            yy=hy-hr*1.2-((t*120+k*80)%240); d.arc((hx-80+k*60,yy,hx-30+k*60,yy+80),90,270,fill=(240,240,240),width=8)
+    if fx=='knock':
+        if (lt%0.6)<0.3: text(img,'ก๊อก ก๊อก!',2200,1300,90,WHITE,700,8,INK)
+    return img,heads
+def camera(e,t,heads):
+    cam=e['beat'].get('cam',('wide',)); lt=t-e['t0']; d_=max(0.01,e['t1']-e['t0']); k=lt/d_
+    ground=bgs.GROUND
+    if cam[0]=='wide': cw=1615-100*k; cx=1200; cy=ground-1200+(160 if e['scene']['bg']=='van_in' else 0)
+    elif cam[0]=='pan': cw=1500; cx=cam[1]+(cam[2]-cam[1])*ease(k); cy=ground-1500+300*ease(k)
+    elif cam[0]=='close':
+        a=cam[1]; hx,hy,hr=heads.get(a,(1200,ground-900,150)); cw=900-70*k; cx=hx; cy=hy+cw*16/9*0.12
+    elif cam[0]=='two':
+        xs=[heads[a][0] for a in cam[1:] if a in heads] or [1200]; hy=min([heads[a][1] for a in cam[1:] if a in heads] or [ground-900])
+        cw=max(1200,abs(max(xs)-min(xs))+700)-60*k; cx=(max(xs)+min(xs))/2; cy=hy+cw*16/9*0.22
+    elif cam[0]=='track':
+        a=cam[1]; hx=heads.get(a,(1200,0,0))[0]; cw=1500; cx=hx+200; cy=ground-1050
+    cw=min(cw,1615); ch=cw*16/9; cx=min(max(cx,cw/2),2400-cw/2); cy=min(max(cy,ch/2),2880-ch/2)
+    return cx,cy,cw,ch
+def subtitle(fr,e,t):
+    b=e['beat']
+    if 'say' not in b: return
+    who,_,sub=b['say']; lines=sub.split('\n'); z=56
+    for l in lines:
+        while tw(l,z)>W-120: z-=2
+    y0=1600-(len(lines)-1)*38
+    L=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(L)
+    d.rounded_rectangle((40,y0-52,W-40,y0+(len(lines)-1)*76+48),34,fill=(15,18,35,170))
+    nw=tw(NAMES[who],42)+56; d.rounded_rectangle((W/2-nw/2,y0-118,W/2+nw/2,y0-50),34,fill=NCOL[who]); fr.alpha_composite(L)
+    text(fr,NAMES[who],W/2,y0-84,42,WHITE,700)
+    for k,l in enumerate(lines): text(fr,l,W/2,y0+k*76,z,WHITE,700,6,INK)
+def overlays(fr,e,t):
+    b=e['beat']; lt=t-e['t0']
+    if b.get('cap'):
+        a=int(255*min(1,lt/0.4)*min(1,(e['t1']-t)/0.4))
+        L=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(L); w_=tw(b['cap'],44)+80; d.rounded_rectangle((W/2-w_/2,150,W/2+w_/2,236),43,fill=NAVY+(int(a*0.85),)); fr.alpha_composite(L)
+        text(fr,b['cap'],W/2,193,44,WHITE,700,0,INK,a)
+    if b.get('title'):
+        ls=b['title'].split('|'); a=int(255*ease(lt/0.4))
+        for k,l in enumerate(ls): text(fr,l,W/2,620+k*150-(len(ls)-1)*75,130 if len(l)<14 else 110,YEL if k==len(ls)-1 else WHITE,700,12,INK,a)
+    text(fr,'ภาพประกอบและเสียงพากย์สร้างด้วย AI',W/2,1880,28,WHITE,400,3,INK)
+def card(t,e):
+    lt=t-e['t0']; fr=Image.new('RGBA',(W,H),(14,18,40,255)); ls=e['beat']['card'].split('|')
+    for k,l in enumerate(ls): text(fr,l,W/2,880+k*130,80 if k==0 else 110,WHITE if k==0 else YEL,700,8,INK,int(255*ease((lt-k*0.4)/0.5)))
+    return fr
+FREEZE={}
+def frame(t):
+    e=next(x for x in TL if x['t0']<=t<x['t1'])
+    b=e['beat']
+    if b.get('card'): return card(t,e)
+    tt=t
+    if b.get('freeze'):
+        prev=TL[TL.index(e)-1]; tt=prev['t1']-0.05; e2=prev
+    else: e2=e
+    img,heads=draw_world(e2,tt)
+    cx,cy,cw,ch=camera(e2 if not b.get('freeze') else e2,tt,heads)
+    if b.get('freeze'): cw*=0.85; ch=cw*16/9
+    fr=img.crop((int(cx-cw/2),int(cy-ch/2),int(cx+cw/2),int(cy+ch/2))).resize((W,H),Image.BILINEAR)
+    k=(t-e['t0'])/max(0.01,e['t1']-e['t0'])
+    a=np.asarray(fr.convert('RGB')).astype(np.float32); a=grade_arr(a,e2['tod'],e2['tod_to'],k)*vignette()
+    if b.get('freeze'): a=a*0.75+np.array([30,20,0],np.float32)
+    # quick fade-in at scene start
+    if e['bi']==0 and t-e['t0']<0.35: a*= (t-e['t0'])/0.35
+    fr=Image.fromarray(a.clip(0,255).astype('uint8')).convert('RGBA')
+    if not b.get('freeze'): subtitle(fr,e,t)
+    overlays(fr,e,t)
+    return fr
+if __name__=='__main__':
+    mode=sys.argv[2]
+    if mode=='stills':
+        ts=[float(x) for x in sys.argv[3].split(',')]; ims=[frame(x).convert('RGB').resize((270,480)) for x in ts]
+        sh=Image.new('RGB',(270*len(ims),480))
+        for i,im in enumerate(ims): sh.paste(im,(i*270,0))
+        sh.save(D+'stills.png'); sys.exit()
+    part,nparts=int(sys.argv[3]),int(sys.argv[4])
+    f0=part*N//nparts; f1=(part+1)*N//nparts
+    end=subprocess.run(['ffmpeg','-loglevel','error','-i',R0+'render/test.mp4','-vf','fps=24','-f','rawvideo','-pix_fmt','rgb24','-'],capture_output=True).stdout
+    fsz=W*H*3; endframes=[end[i:i+fsz] for i in range(0,len(end),fsz)]
+    p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-c:v','libx264','-pix_fmt','yuv420p','-crf','21','-preset','veryfast',D+f'part{part}.mp4'],stdin=subprocess.PIPE)
+    for fi in range(f0,f1):
+        t=fi/FPS
+        if t>=BODY: p.stdin.write(endframes[min(len(endframes)-1,int((3.4+(t-BODY)*1.5)*24))]); continue
+        p.stdin.write(frame(t).convert('RGB').tobytes())
+        if fi%240==0: print(part,fi,f1,flush=True)
+    p.stdin.close(); p.wait()
