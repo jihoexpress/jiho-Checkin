@@ -210,3 +210,86 @@ CAST = {
                  th='อายุ 45 · คุณหมอใจดี ผมบ็อบ แว่นกรอบแดง เสื้อกาวน์',
                  en='Thai female doctor, 45, black bob haircut, red round glasses, white lab coat over a light blue top, stethoscope'),
 }
+
+# ---------- สไตล์ "เส้นขอบ + ตัวแคปซูล" (เรียนรู้จากหลักการการ์ตูนเล่าเรื่อง ไม่ลอกตัวละคร) ----------
+OUT=(25,22,28)
+def draw_outline_char(d, cx, ground, height, spec, face='normal', view='front', prop=None, shake=0.0):
+    """หัวกลมใหญ่สีผิว + ตัวแคปซูลสีเสื้อ + แขนขาเส้นเดียว · ขอบดำหนา"""
+    u=height/1000.0; s=lambda v:v*u; lw=max(3,int(s(9)))
+    skin=SKIN[spec.get('skin','medium')]; top=spec.get('top',(90,120,200)); hc=spec.get('hair_color',(28,26,30))
+    age=spec.get('age','adult'); hr=s({'toddler':170,'child':155,'teen':140,'adult':135,'elder':135}[age])
+    body_h=s({'toddler':260,'child':300,'teen':360,'adult':380,'elder':360}[age]); bw=s(170)*{'slim':0.9,'average':1.0,'broad':1.2}[spec.get('build','average')]
+    leg=s({'toddler':160,'child':220,'teen':300,'adult':300,'elder':280}[age])
+    hip=ground-leg; btop=hip-body_h; hy=btop-hr*0.82; x=cx+shake
+    # legs (stick) + feet
+    for sd in(-1,1):
+        d.line((x+sd*bw*0.22,hip-s(20),x+sd*bw*0.26,ground-s(14)),fill=OUT,width=lw)
+        d.ellipse((x+sd*bw*0.26-s(30),ground-s(26),x+sd*bw*0.26+s(30),ground+s(4)),fill=OUT)
+    # arms (stick) — hang slightly out
+    for sd in(-1,1):
+        ax0=x+sd*bw*0.42; ay0=btop+s(70); ax1=x+sd*bw*0.62; ay1=btop+body_h*0.78
+        d.line((ax0,ay0,ax1,ay1),fill=OUT,width=lw); d.ellipse((ax1-s(12),ay1-s(12),ax1+s(12),ay1+s(12)),fill=OUT)
+        if prop and sd==1:
+            pc,pw,ph=prop; d.rectangle((ax1-pw*u/2,ay1-s(10),ax1+pw*u/2,ay1+ph*u),fill=pc,outline=OUT,width=max(2,lw//2))
+    # capsule body
+    d.rounded_rectangle((x-bw/2,btop,x+bw/2,hip+s(10)),int(bw/2),fill=top,outline=OUT,width=lw)
+    if spec.get('collar'): 
+        for sd in(-1,1): d.polygon([(x,btop+s(8)),(x+sd*s(55),btop+s(4)),(x+sd*s(40),btop+s(50))],fill=_shade(top,0.85),outline=OUT)
+    for k in range(spec.get('buttons',0)): d.ellipse((x-s(9),btop+s(70)+k*s(60),x+s(9),btop+s(88)+k*s(60)),fill=_shade(top,0.6))
+    if spec.get('necklace'): d.arc((x-s(50),btop-s(30),x+s(50),btop+s(60)),20,160,fill=spec['necklace'],width=max(2,lw//2))
+    # head
+    hair=spec.get('hair','short')
+    if view=='back':
+        d.ellipse((x-hr,hy-hr,x+hr,hy+hr),fill=hc,outline=OUT,width=lw)
+        for k in range(7): a=math.radians(200+k*20); d.arc((x-hr*0.9,hy-hr*0.9,x+hr*0.9,hy+hr*0.9),200+k*20,215+k*20,fill=_shade(hc,1.8),width=max(2,lw//2))
+        return
+    if hair=='perm':
+        for k in range(11):
+            a=math.radians(160+k*22); px=x+hr*0.95*math.cos(a); py=hy-hr*0.05+hr*0.95*math.sin(a)
+            d.ellipse((px-hr*0.36,py-hr*0.36,px+hr*0.36,py+hr*0.36),fill=hc,outline=OUT,width=max(2,lw//2))
+    if hair in('long','wavy'): d.rounded_rectangle((x-hr*1.05,hy-hr*0.3,x+hr*1.05,hy+hr*1.4),int(hr*0.5),fill=hc,outline=OUT,width=lw)
+    d.ellipse((x-hr,hy-hr,x+hr,hy+hr),fill=skin,outline=OUT,width=lw)
+    if hair in('short','sidepart','long','wavy','messy','bob','bun'):
+        pts=[(x-hr*1.02,hy+hr*0.05)]
+        for k in range(9):
+            a=math.radians(180+k*22.5); r=hr*1.08
+            pts.append((x+r*math.cos(a),hy+r*math.sin(a)-hr*0.05))
+        pts.append((x+hr*1.02,hy+hr*0.05))
+        # fringe zigzag
+        fr=[(x+hr*0.98,hy-hr*0.15)]
+        for k in range(7): fr.append((x+hr*0.98-k*hr*0.33,hy-hr*(0.55 if k%2 else 0.25)))
+        d.polygon(pts+fr[::-1][:-1] if False else pts+fr,fill=hc,outline=OUT)
+        for k in range(5): d.line((x-hr*0.6+k*hr*0.3,hy-hr*0.95,x-hr*0.7+k*hr*0.32,hy-hr*0.45),fill=_shade(hc,1.9),width=max(2,lw//3))
+        if hair=='bun': d.ellipse((x-hr*0.35,hy-hr*1.55,x+hr*0.35,hy-hr*0.85),fill=hc,outline=OUT,width=lw)
+        if hair=='bob':
+            for sd in(-1,1): d.rounded_rectangle((x+sd*hr*0.88-hr*0.22,hy-hr*0.4,x+sd*hr*0.88+hr*0.22,hy+hr*0.7),int(hr*0.15),fill=hc,outline=OUT,width=max(2,lw//2))
+    if hair=='hijab':
+        hj=spec.get('hijab_color',(60,110,100)); d.ellipse((x-hr*1.18,hy-hr*1.2,x+hr*1.18,hy+hr*1.25),outline=hj,width=int(hr*0.32)); d.chord((x-hr*1.05,hy-hr*1.15,x+hr*1.05,hy+hr*0.1),180,360,fill=hj)
+    # face
+    ey=hy+hr*0.05; ex=hr*0.36
+    for sd in(-1,1):
+        px=x+sd*ex
+        if face=='happy': d.arc((px-s(22),ey-s(14),px+s(22),ey+s(18)),200,340,fill=OUT,width=lw)
+        elif face=='tired':
+            d.ellipse((px-s(28),ey-s(4),px+s(28),ey+s(40)),fill=_shade(skin,0.78)); d.chord((px-s(16),ey-s(16),px+s(16),ey+s(16)),0,180,fill=OUT)
+        elif face=='scared': d.ellipse((px-s(18),ey-s(22),px+s(18),ey+s(22)),fill=(255,255,255),outline=OUT,width=max(2,lw//2)); d.ellipse((px-s(7),ey-s(7),px+s(7),ey+s(7)),fill=OUT)
+        else: d.ellipse((px-s(13),ey-s(16),px+s(13),ey+s(16)),fill=OUT)
+        tilt=s(10) if face in('scared','tired') else 0
+        d.line((px-s(26),ey-hr*0.32-(tilt if sd>0 else -tilt)*0.5,px+s(26),ey-hr*0.32+(tilt if sd>0 else -tilt)*0.5),fill=OUT,width=max(2,int(lw*0.8)))
+        if spec.get('blush') or age in('child','toddler'): d.ellipse((px+sd*s(10)-s(26),ey+hr*0.25,px+sd*s(10)+s(26),ey+hr*0.25+s(18)),fill=(240,150,150))
+    d.line((x+s(2),hy+hr*0.18,x-s(10),hy+hr*0.34),fill=OUT,width=max(2,lw//2)); d.line((x-s(10),hy+hr*0.34,x+s(8),hy+hr*0.36),fill=OUT,width=max(2,lw//2))
+    my=hy+hr*0.55
+    if face=='happy': d.arc((x-s(30),my-s(22),x+s(30),my+s(14)),20,160,fill=OUT,width=lw)
+    elif face=='scared': d.ellipse((x-s(16),my-s(14),x+s(16),my+s(18)),fill=OUT)
+    else: d.line((x-s(18),my,x+s(18),my),fill=OUT,width=max(2,int(lw*0.8)))
+    g=spec.get('glasses')
+    if g:
+        for sd in(-1,1):
+            px=x+sd*ex
+            if g=='round': d.ellipse((px-s(38),ey-s(38),px+s(38),ey+s(38)),outline=OUT,width=max(2,lw//2))
+            else: d.rounded_rectangle((px-s(42),ey-s(30),px+s(42),ey+s(30)),s(8),outline=OUT,width=max(2,lw//2))
+        d.line((x-ex+s(38),ey,x+ex-s(38),ey),fill=OUT,width=max(2,lw//2))
+    if shake:
+        for sd in(-1,1):
+            bx=x+sd*(bw*0.9+s(40)); pts=[(bx+(s(14) if k%2 else -s(14)),btop-s(40)+k*s(30)) for k in range(5)]
+            d.line(pts,fill=(255,255,255),width=lw+4); d.line(pts,fill=OUT,width=max(2,lw//2))
