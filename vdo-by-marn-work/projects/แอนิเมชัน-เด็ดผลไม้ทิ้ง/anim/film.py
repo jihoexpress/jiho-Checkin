@@ -92,8 +92,10 @@ def prop_of(v):
 def actor_x(e,a,t):
     st=e['st'][a]
     if a in e['moves']:
-        x0,x1=e['moves'][a]; md=min(e['t1']-e['t0'], abs(x1-x0)/260.0+0.01); k=min(1,(t-e['t0'])/md)
-        return x0+(x1-x0)*k, k<1, (1 if x1>x0 else -1)
+        x0,x1=e['moves'][a]; md=min(e['t1']-e['t0'], abs(x1-x0)/380.0+0.01); k=min(1,(t-e['t0'])/md)
+        # ออกตัว-หยุดนุ่มๆ (ไม่กระตุก)
+        kk=k if md<0.8 else (k*k*(3-2*k))*0.35+k*0.65
+        return x0+(x1-x0)*kk, k<1, (1 if x1>x0 else -1)
     return st['x'],False,st.get('facing',1)
 def speaker_mouth(e,a,t):
     b=e['beat']
@@ -102,6 +104,12 @@ def speaker_mouth(e,a,t):
         if 0<=fi<len(env): return env[fi]*1.3 if env[fi]>0.12 else 0
     return 0.0
 SEAT_Y={'van_in':2380}
+def gesture(e,a,t):
+    b=e['beat']
+    if 'say' in b and b['say'][0]==a:
+        env=VO[e['key']]['env']; fi=int((t-e['t0'])*30); w=env[max(0,fi-8):fi+8]
+        if w: return min(1,sum(w)/len(w)*1.6)
+    return 0.0
 def draw_world(e,t):
     sc=e['scene']; name=sc['bg']; lt=t-e['t0']; d_=e['t1']-e['t0']
     img=BG(name,e['tod']).copy(); d=ImageDraw.Draw(img)
@@ -128,10 +136,11 @@ def draw_world(e,t):
         st=e['st'][a]; x,moving,mdir=actor_x(e,a,t); act=st.get('act','stand'); facing=st.get('facing',1)
         if moving: act='walk'; facing=mdir
         ground=bgs.GROUND+(0 if name!='van_in' else -120)
-        mouth=speaker_mouth(e,a,t)
+        mouth=speaker_mouth(e,a,t); g=gesture(e,a,t)
+        hsc=rig.CHARS[a]['height']; phase=(abs(x-e['moves'][a][0])/(464*hsc)) if a in e['moves'] else 0
         bl=((t+hash(a)%7*0.37)%3.6)<0.12
         sh=(math.sin(t*55)*7 if st.get('shake') else 0)
-        heads[a]=rig.draw(d,a,x,ground,1000,t=t,act=act,phase=(t*1.6+hash(a)%5*0.2),face=st.get('face','normal'),mouth=mouth,blink=bl,facing=facing,prop=prop_of(st),look=st.get('look',0),shake=sh)
+        heads[a]=rig.draw(d,a,x,ground,1000,t=t,act=act,phase=phase,gest=g,face=st.get('face','normal'),mouth=mouth,blink=bl,facing=facing,prop=prop_of(st),look=st.get('look',0),shake=sh)
     # fx in front
     if fx in('thin_k','thin_b','bag_k','bag_b'):
         who='kim' if fx.endswith('_k') else 'boy'

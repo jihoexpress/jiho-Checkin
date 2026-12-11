@@ -25,43 +25,66 @@ def limb(d,p0,p1,p2,w,col):
 def seg2(origin,a1,l1,a2,l2):
     x,y=origin; x1=x+l1*math.sin(a1); y1=y+l1*math.cos(a1); x2=x1+l2*math.sin(a1+a2); y2=y1+l2*math.cos(a1+a2)
     return (x1,y1),(x2,y2)
-def draw(d,who,cx,ground,H,t=0.0,act='stand',phase=0.0,face='normal',mouth=0.0,blink=False,facing=1,prop=None,look=0.0,shake=0.0,pose=None):
+def draw(d,who,cx,ground,H,t=0.0,act='stand',phase=0.0,face='normal',mouth=0.0,blink=False,facing=1,prop=None,look=0.0,shake=0.0,pose=None,gest=0.0):
     c=CHARS[who]; H*=c['height']; u=H/1000; s=lambda v:v*u; bw=s(150)*c['build']
     if shake: cx+=shake
     sit=act in('sit','sleep_sit')
-    bob=0; la=ra=0.15; ll=rl=0.0; lk=rk=0.0; lel=rel=0.25
+    TAU=2*math.pi; seed=(sum(map(ord,who))%10)/10
+    # --- defaults: relaxed idle — น้ำหนักถ่ายซ้ายขวาเบาๆ แขนห้อยงอศอกนิด แกว่งตามลมหายใจ
+    sway=math.sin(t*0.9+seed*6)*s(7); bob=0; lean=0.0
+    la=0.08+0.04*math.sin(t*1.1+seed); ra=0.08+0.04*math.sin(t*1.1+seed+1.5); lel=rel=0.22
+    th=[0.0,0.0]; kn=[0.05,0.05]
     if act in('walk','run'):
-        amp=0.55 if act=='walk' else 0.9; sp=phase*2*math.pi
-        ll=amp*math.sin(sp); rl=-ll; lk=max(0,-math.sin(sp))*0.9*amp*1.4; rk=max(0,math.sin(sp))*0.9*amp*1.4
-        la=-ll*0.9; ra=-rl*0.9; lel=rel=0.5 if act=='run' else 0.3; bob=-abs(math.sin(sp))*s(18 if act=='run' else 10)
-    elif act=='bow': pass
+        run=act=='run'; A=0.36 if not run else 0.62; K=0.7 if not run else 1.3
+        for i,off in enumerate((0.0,0.5)):
+            p=(phase+off)%1; th[i]=A*math.sin(TAU*p)
+            kn[i]=0.06+K*max(0.0,math.cos(TAU*p))**2        # เข่างอตอนก้าวเท้ามาข้างหน้า
+        bob=0
+        lean=0.07 if not run else 0.18; sway=0
+        la=-0.75*th[0]*(1.6 if run else 1.0); ra=-0.75*th[1]*(1.6 if run else 1.0)
+        lel=0.3+0.35*max(0,-math.sin(TAU*phase))+(0.9 if run else 0); rel=0.3+0.35*max(0,math.sin(TAU*phase))+(0.9 if run else 0)
+    elif act=='bow': lean=0.55; la=ra=0.35; lel=rel=0.1
     elif act=='wave': ra=-2.6+0.35*math.sin(t*10); rel=-0.4
-    elif act=='pick': ra=-2.4+0.25*math.sin(t*7); rel=-0.6+0.3*math.sin(t*7); la=-0.6; lel=-1.2
-    elif act=='eat': ra=-1.0+0.4*math.sin(t*6); rel=-2.2
-    elif act=='hold': la=ra=-0.7; lel=rel=-1.1
+    elif act=='pick': ra=-2.5+0.22*math.sin(t*6); rel=-0.5+0.35*math.sin(t*6); la=-0.7; lel=-1.3; lean=-0.05
+    elif act=='eat': ra=-0.9+0.35*max(0,math.sin(t*4)); rel=-2.3+0.3*max(0,math.sin(t*4)); la=-0.5; lel=-1.2
+    elif act=='hold': la=ra=-0.75; lel=rel=-1.15; lean=0.03
     elif act=='shrug': la=ra=-1.2; lel=rel=1.6
-    elif act=='point': ra=-1.5; rel=0
-    elif act=='stretch': la=ra=-2.9; lel=rel=0
+    elif act=='point': ra=-1.45; rel=-0.1; la=0.15
+    elif act=='stretch': la=-2.9+0.1*math.sin(t*3); ra=-2.9+0.1*math.sin(t*3+1); lel=rel=-0.1; lean=-0.08
     elif act=='count': ra=-0.9; rel=-1.4; la=-0.8; lel=-1.4
+    elif act=='sleep_sit': lean=0.12; la=ra=0.3; lel=rel=0.6
+    # --- ท่าทางประกอบการพูด: มือขยับตามจังหวะเสียง + พยักหน้า
+    nod=0
+    if gest>0.05 and act in('stand','sit'):
+        g=min(1,gest); ra=-0.35-0.75*g+0.15*math.sin(t*5); rel=-0.9-0.4*g
+        if g>0.5: la=-0.2-0.4*g; lel=-0.7
+        nod=s(7)*g*math.sin(t*7)
     if pose: la,ra,lel,rel=pose.get('la',la),pose.get('ra',ra),pose.get('lel',lel),pose.get('rel',rel)
-    breathe=math.sin(t*2.2)*s(4)
-    leg=s(330); hip_y=ground-leg+bob
-    if sit: hip_y=ground-s(150)
-    torso=s(330); sh_y=hip_y-torso+breathe; hr=s(165)
-    tilt=0.12 if act=='bow' else 0
-    if face=='sleepy' and act=='sleep_sit': tilt=0.15
-    hx=cx+facing*tilt*s(400); hy=sh_y-hr*0.92+(s(60) if act=='bow' else 0)
-    # ---- legs
-    for side,a,k in((-1,ll,lk),(1,rl,rk)):
-        ox=cx+side*bw*0.28
-        if sit: p1=(ox+facing*s(150),hip_y+s(20)); p2=(p1[0],ground-s(10))
-        else: p1,p2=seg2((ox,hip_y),facing*a,leg*0.5,-facing*k,leg*0.5)
+    breathe=math.sin(t*2.2+seed)*s(4)
+    leg=s(330); hip_y=ground-leg+bob+(s(6)*(1-math.cos(sum(th)*0)) )
+    hcx=cx+sway
+    if act in('walk','run'):
+        low=max(seg2((0,0),facing*th[i],leg*0.5,-facing*kn[i],leg*0.5)[1][1] for i in range(2))
+        hip_y=ground-s(4)-low                                   # เท้าข้างที่ลงน้ำหนักแตะพื้นพอดี ตัวขึ้นลงตามธรรมชาติ
+        if act=='run': hip_y-=s(14)*max(0,math.sin(2*TAU*phase))
+    if sit: hip_y=ground-s(150); hcx=cx
+    torso=s(330); hr=s(165)
+    scx=hcx+facing*math.sin(lean)*torso; sh_y=hip_y-math.cos(lean)*torso+breathe
+    hx=scx+facing*math.sin(lean)*s(150); hy=sh_y-hr*0.92+math.sin(lean)*s(40)+nod
+    # ---- legs (ต้นขา-หน้าแข้ง-เท้าแบนกับพื้น)
+    for i,side in enumerate((-1,1)):
+        ox=hcx+side*bw*0.26
+        if sit: p1=(ox+facing*s(160),hip_y+s(15)); p2=(p1[0],ground-s(12))
+        else:
+            p1,p2=seg2((ox,hip_y),facing*th[i],leg*0.5,-facing*kn[i],leg*0.5)
+            if not act in('walk','run'): p2=(p2[0],min(p2[1],ground-s(4)))
         limb(d,(ox,hip_y),p1,p2,s(62)*min(1.25,c['build']),c['pants'] if side>0 else sh(c['pants'],0.85))
-        d.ellipse((p2[0]-s(48)+facing*s(18),p2[1]-s(26),p2[0]+s(48)+facing*s(18),p2[1]+s(22)),fill=c['shoes'],outline=OUT,width=max(2,int(s(6))))
-    # ---- back arm
+        toe=facing*s(22); lift=0
+        if act in('walk','run'): lift=max(0,math.cos(TAU*((phase+(0.5 if i else 0))%1)))*s(6)
+        d.ellipse((p2[0]-s(46)+toe,p2[1]-s(24)-lift,p2[0]+s(50)+toe,p2[1]+s(22)-lift),fill=c['shoes'],outline=OUT,width=max(2,int(s(6))))
     def arm(side,a,el,front):
-        ox=cx+side*bw*0.5; oy=sh_y+s(40)
-        p1,p2=seg2((ox,oy),side*0.15-facing*a,s(150),-facing*el,s(140))
+        ox=scx+side*bw*0.48; oy=sh_y+s(45)
+        p1,p2=seg2((ox,oy),side*0.12-facing*a,s(150),-facing*el,s(140))
         col=c['top'] if c['sleeve']=='long' else c['skin']
         limb(d,(ox,oy),p1,p2,s(50),col if front else sh(col,0.85))
         if c['sleeve']=='short': d.ellipse((ox-s(34),oy-s(30),ox+s(34),oy+s(50)),fill=c['top'],outline=OUT,width=max(2,int(s(5))))
@@ -69,14 +92,22 @@ def draw(d,who,cx,ground,H,t=0.0,act='stand',phase=0.0,face='normal',mouth=0.0,b
         return p2
     back=-facing
     arm(back,la if back<0 else ra,lel if back<0 else rel,False)
-    # ---- torso
-    top=c['top']; tw=bw
-    d.rounded_rectangle((cx-tw/2,sh_y,cx+tw/2,hip_y+s(30)),int(s(60)*c['build']),fill=top,outline=OUT,width=max(3,int(s(8))))
-    d.rounded_rectangle((cx-tw/2+s(10),sh_y+s(10),cx-tw/2+tw*0.3,hip_y+s(20)),int(s(40)),fill=sh(top,0.88))
+    # ---- torso: แคปซูลเอียงตามท่า (โค้ง/เดินโน้มตัว)
+    top=c['top']; tw=bw; r_=int(min(tw/2,s(60)*c['build']))
+    if abs(lean)<0.02:
+        d.rounded_rectangle((hcx-tw/2,sh_y,hcx+tw/2,hip_y+s(30)),r_,fill=top,outline=OUT,width=max(3,int(s(8))))
+        d.rounded_rectangle((hcx-tw/2+s(10),sh_y+s(10),hcx-tw/2+tw*0.3,hip_y+s(20)),int(s(40)),fill=sh(top,0.88))
+        vx0,vx1=hcx,hcx
+    else:
+        A_=(scx,sh_y+r_); B_=(hcx,hip_y+s(30)-r_)
+        d.line([A_,B_],fill=OUT,width=int(tw+s(16))); d.line([A_,B_],fill=top,width=int(tw))
+        for P in (A_,B_):
+            d.ellipse((P[0]-tw/2-s(8),P[1]-r_-s(8),P[0]+tw/2+s(8),P[1]+r_+s(8)),fill=OUT); d.ellipse((P[0]-tw/2,P[1]-r_,P[0]+tw/2,P[1]+r_),fill=top)
+        d.line([A_,B_],fill=top,width=int(tw))
+        vx0,vx1=scx,hcx
     if c.get('vest'):
-        for side in(-1,1): d.polygon([(cx+side*s(18),sh_y+s(10)),(cx+side*tw/2,sh_y+s(25)),(cx+side*tw/2,hip_y+s(25)),(cx+side*s(18),hip_y+s(25))],fill=c['vest'],outline=OUT)
-    d.line((cx-tw/2+s(8),hip_y,cx+tw/2-s(8),hip_y),fill=sh(c['pants'],0.7),width=max(3,int(s(14))))
-    # neck
+        for side in(-1,1): d.polygon([(vx0+side*s(18),sh_y+s(10)),(vx0+side*tw/2,sh_y+s(25)),(vx1+side*tw/2,hip_y+s(25)),(vx1+side*s(18),hip_y+s(25))],fill=c['vest'],outline=OUT)
+    d.line((hcx-tw/2+s(8),hip_y,hcx+tw/2-s(8),hip_y),fill=sh(c['pants'],0.7),width=max(3,int(s(14))))
     d.rectangle((hx-s(34),sh_y-s(40),hx+s(34),sh_y+s(14)),fill=sh(c['skin'],0.85))
     # ---- head
     if c.get('hat'): d.ellipse((hx-hr*1.75,hy-hr*0.95,hx+hr*1.75,hy-hr*0.45),fill=(215,190,120),outline=OUT,width=max(3,int(s(7))))
