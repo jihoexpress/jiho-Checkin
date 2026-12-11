@@ -277,7 +277,7 @@ for fi in range(N):
     if t<INTRO: p.stdin.write(title_card(t).convert('RGB').tobytes()); continue
     sk=[x for x in SKIPS if x[0]<=t<x[1]]
     if sk:
-        a,b,txt=sk[0]; fr=BG2.crop((int(BW/2-700),900,int(BW/2+700),900+int(1400*H/W))).resize((W,H)).filter(ImageFilter.GaussianBlur(8)); fr.alpha_composite(Image.new('RGBA',(W,H),(27,38,79,140)))
+        a,b,txt=sk[0]; fr=BG2.crop((int(BW/2-700),200,int(BW/2+700),200+int(1400*H/W))).resize((W,H)).filter(ImageFilter.GaussianBlur(8)); fr.alpha_composite(Image.new('RGBA',(W,H),(27,38,79,140)))
         text(fr,txt,W/2,900,96,YEL,700,10,INK,int(255*ease((t-a)/0.3))); p.stdin.write(fr.convert('RGB').tobytes()); continue
     if t>=STING:
         fr=compose(t,len(LINES)-1,9); header(fr); lt=t-STING
