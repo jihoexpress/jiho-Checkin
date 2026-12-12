@@ -14,7 +14,7 @@ def seg(who,text,dr,dp,phone):
             time.sleep(min(20,2*(a+1)))
         else: raise SystemExit('fail '+text)
         time.sleep(0.6)
-    af='silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,'+S.EQ[who]
+    af='atempo=%s,'%getattr(S,'TEMPO',1.0)+'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,'+S.EQ[who]
     if phone: af+=',highpass=f=320,lowpass=f=3600,acompressor=threshold=0.2:ratio=4'
     pcm=subprocess.run(['ffmpeg','-loglevel','error','-i',raw,'-af',af,'-f','s16le','-ar',str(SR),'-ac','1','-'],capture_output=True).stdout
     return np.frombuffer(pcm,np.int16).astype(np.float32)
@@ -27,7 +27,7 @@ for si,sc in enumerate(S.SCENES):
             if piece.startswith('~'): parts.append(np.zeros(int(float(piece[1:])*SR),np.float32)); continue
             m=re.match(r'\{(-?\d+),(-?\d+)\}(.*)',piece); dr,dp,tx=(int(m[1]),int(m[2]),m[3]) if m else (0,0,piece)
             a=seg(who,tx,dr,dp,sc.get('phone')); f=min(len(a)//4,240); a[:f]*=np.linspace(0,1,f); a[-f:]*=np.linspace(1,0,f)
-            parts+=[a,np.zeros(int(0.2*SR),np.float32)]
+            parts+=[a,np.zeros(int(getattr(S,'PIECE_GAP',0.2)*SR),np.float32)]
         a=np.concatenate(parts[:-1] if len(parts)>1 else parts); a=a/max(1,np.max(np.abs(a)))*0.9*32767
         wav=D+f'v_{si}_{bi}.wav'
         subprocess.run(['ffmpeg','-y','-loglevel','error','-f','s16le','-ar',str(SR),'-ac','1','-i','-','-af','acompressor=threshold=0.15:ratio=3:attack=5:release=80',wav],input=a.astype(np.int16).tobytes(),check=True)

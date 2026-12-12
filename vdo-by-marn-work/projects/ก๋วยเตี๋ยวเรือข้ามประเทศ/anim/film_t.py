@@ -38,7 +38,7 @@ NAMES=S.NAMES
 NCOL=S.NCOL
 ACTORS=list(NAMES)
 # ---------- build timeline
-GAP=0.12
+GAP=0.04
 TL=[]; t=0.0
 for si,sc in enumerate(S.SCENES):
     state={a:dict(x=0,vis=False,act='stand',face='neutral',facing=0,prop=None,look=0,shake=0) for a in ACTORS}
@@ -48,7 +48,8 @@ for si,sc in enumerate(S.SCENES):
     tod=sc['tod']
     for bi,b in enumerate(sc['beats']):
         key=f'{si}_{bi}'; dur=b.get('dur',0)
-        if 'say' in b: dur=VO[key]['dur']+GAP+0.12+b.get('hold',0.8)
+        if not b.get('keep') and 'say' not in b: dur=max(S.SILENT_MIN,dur*S.SILENT_K)
+        if 'say' in b: dur=VO[key]['dur']+GAP+0.06+b.get('hold',0.8)*S.HOLD_K
         st0={a:dict(v) for a,v in state.items()}
         st1={a:dict(v) for a,v in state.items()}
         for a,v in b.get('st',{}).items():

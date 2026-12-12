@@ -117,9 +117,11 @@ SCENES=[
   dict(say=(NR,'{-6,-4}แต่เป็นรสชาติธรรมดา | ที่เคยกินอยู่ที่บ้าน','แต่เป็นรสชาติธรรมดา ที่เคยกินอยู่ที่บ้าน'), cam=('wide',), hold=1.2),
  ]),
  dict(id='S14c ปิด', bg='room', tod='night', cut=True, st={}, beats=[
-  dict(dur=7.0, endcard2=True, music='hope'),
+  dict(dur=5.0, endcard2=True, music='hope', keep=True),
  ]),
 ]
+# จังหวะเร็วขึ้น (กันคนเลื่อนผ่าน): พูดเร็วขึ้น 15% เว้นช่วงสั้นลง ช็อตเงียบสั้นลง
+TEMPO=1.15; PIECE_GAP=0.08; HOLD_K=0.3; SILENT_K=0.5; SILENT_MIN=1.0
 VOICES={'boy':('th-TH-NiwatNeural',4,6),'tum':('th-TH-NiwatNeural',-4,-14),'noi':('th-TH-PremwadeeNeural',-4,-14),'mom':('th-TH-PremwadeeNeural',-12,-22),
         'staff':('th-TH-PremwadeeNeural',4,8),'boss':('ko-KR-InJoonNeural',-10,-8),'nar':('th-TH-PremwadeeNeural',-8,-6)}
 EQ={'boy':'highpass=f=80','tum':'highpass=f=70,equalizer=f=180:t=q:w=1:g=2','noi':'highpass=f=100','mom':'highpass=f=110,lowpass=f=7000,equalizer=f=900:t=q:w=1:g=2',
