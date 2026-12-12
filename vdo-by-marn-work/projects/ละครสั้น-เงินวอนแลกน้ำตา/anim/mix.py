@@ -109,7 +109,7 @@ ins=['-i',D+'bed.wav']; fl=[]; k=0
 for e in tl:
     if e['say']:
         si,bi=e['key'].split('_'); ins+=['-i',D+f'v_{si}_{bi}.wav']; k+=1; fl.append(f'[{k}:a]adelay={int(e["t0"]*1000)}:all=1[v{k}]')
-fc=';'.join(fl)+';'+''.join(f'[v{i}]' for i in range(1,k+1))+f'amix=inputs={k}:normalize=0,aecho=0.8:0.4:18|31:0.04|0.025,apad=whole_dur={DUR}[vo];[vo]asplit[a][b];[0:a][a]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=500[bd];[bd][b]amix=inputs=2:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aformat=channel_layouts=stereo[o]'
+fc=';'.join(fl)+';'+''.join(f'[v{i}]' for i in range(1,k+1))+f'amix=inputs={k}:normalize=0,aecho=0.8:0.4:18|31:0.04|0.025,apad=whole_dur={DUR}[vo];[vo]asplit[a][b];[0:a][a]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=500[bd];[bd][b]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,aformat=channel_layouts=stereo[o]'
 subprocess.run(['ffmpeg','-y','-loglevel','error']+ins+['-filter_complex',fc,'-map','[o]','-t',str(DUR),'-ar','48000',D+'mix.wav'],check=True)
 lst=D+'parts.txt'; open(lst,'w').write(''.join(f"file '{D}{PARTS}{i}.mp4'\n" for i in range(4)))
 subprocess.run(['ffmpeg','-y','-loglevel','error','-f','concat','-safe','0','-i',lst,'-c','copy',D+'video.mp4'],check=True)

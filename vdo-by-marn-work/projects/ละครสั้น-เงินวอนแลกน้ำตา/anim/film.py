@@ -286,7 +286,7 @@ def frame(t):
     a=np.asarray(fr.convert('RGB')).astype(np.float32); a=grade_arr(a,e2['tod'],e2['tod_to'],k,e2['scene']['bg'])*vignette()
     if b.get('freeze'): a=a*0.75+np.array([30,20,0],np.float32)
     # quick fade-in at scene start
-    if e['bi']==0 and not e['scene'].get('cut') and t-e['t0']<0.4: a*= (t-e['t0'])/0.4
+    if t>0.5 and e['bi']==0 and not e['scene'].get('cut') and t-e['t0']<0.4: a*= (t-e['t0'])/0.4
     fr=Image.fromarray(a.clip(0,255).astype('uint8')).convert('RGBA')
     if e['scene'].get('phone'): phone_ui(fr,e,t)
     if b.get('chat'): chat_ui(fr,e,t)
