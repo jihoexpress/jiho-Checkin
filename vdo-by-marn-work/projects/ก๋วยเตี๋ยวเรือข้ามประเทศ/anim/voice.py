@@ -1,0 +1,38 @@
+# สร้างเสียงพากย์ทีละช่วง (ปรับความเร็ว/ระดับเสียงตามอารมณ์) + เว้นจังหวะเงียบ + เสียงในโทรศัพท์
+import subprocess, os, time, json, sys, hashlib, re
+import numpy as np
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import script as S
+D=sys.argv[1]; os.makedirs(D,exist_ok=True)
+env=dict(os.environ, SSL_CERT_FILE='/root/.ccr/ca-bundle.crt'); SR=48000
+def seg(who,text,dr,dp,phone):
+    v,r,p=S.VOICES[who]; r+=dr; p+=dp
+    key=hashlib.md5(f'{v}|{r}|{p}|{text}'.encode()).hexdigest()[:12]; raw=D+f'seg_{key}.mp3'
+    if not (os.path.exists(raw) and os.path.getsize(raw)>0):
+        for a in range(16):
+            rr=subprocess.run(['python3','-m','edge_tts','--proxy',os.environ['HTTPS_PROXY'],'--voice',v,f'--rate={r:+d}%',f'--pitch={p:+d}Hz','--text',text,'--write-media',raw],env=env,capture_output=True)
+            if rr.returncode==0 and os.path.exists(raw) and os.path.getsize(raw)>0: break
+            time.sleep(min(20,2*(a+1)))
+        else: raise SystemExit('fail '+text)
+        time.sleep(0.6)
+    af='silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,'+S.EQ[who]
+    if phone: af+=',highpass=f=320,lowpass=f=3600,acompressor=threshold=0.2:ratio=4'
+    pcm=subprocess.run(['ffmpeg','-loglevel','error','-i',raw,'-af',af,'-f','s16le','-ar',str(SR),'-ac','1','-'],capture_output=True).stdout
+    return np.frombuffer(pcm,np.int16).astype(np.float32)
+out={}
+for si,sc in enumerate(S.SCENES):
+    for bi,b in enumerate(sc['beats']):
+        if 'say' not in b: continue
+        who,txt,_=b['say']; parts=[]
+        for piece in [x.strip() for x in txt.split('|') if x.strip()]:
+            if piece.startswith('~'): parts.append(np.zeros(int(float(piece[1:])*SR),np.float32)); continue
+            m=re.match(r'\{(-?\d+),(-?\d+)\}(.*)',piece); dr,dp,tx=(int(m[1]),int(m[2]),m[3]) if m else (0,0,piece)
+            a=seg(who,tx,dr,dp,sc.get('phone')); f=min(len(a)//4,240); a[:f]*=np.linspace(0,1,f); a[-f:]*=np.linspace(1,0,f)
+            parts+=[a,np.zeros(int(0.2*SR),np.float32)]
+        a=np.concatenate(parts[:-1] if len(parts)>1 else parts); a=a/max(1,np.max(np.abs(a)))*0.9*32767
+        wav=D+f'v_{si}_{bi}.wav'
+        subprocess.run(['ffmpeg','-y','-loglevel','error','-f','s16le','-ar',str(SR),'-ac','1','-i','-','-af','acompressor=threshold=0.15:ratio=3:attack=5:release=80',wav],input=a.astype(np.int16).tobytes(),check=True)
+        m=1600; e=[float(np.sqrt(np.mean(a[j:j+m]**2))) for j in range(0,len(a),m)]; mx=max(e) or 1
+        out[f'{si}_{bi}']={'dur':len(a)/SR,'env':[x/mx for x in e],'who':who}
+        print('ok',si,bi,who,round(len(a)/SR,1),flush=True)
+print('lines',len(out),'speech',round(sum(v['dur'] for v in out.values()),1))
+json.dump(out,open(D+'voice.json','w'))
