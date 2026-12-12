@@ -45,6 +45,12 @@ for mood,a,b in segs:
         if M.get('pulse'): add(buf,piano(NOTE(ch[0]-12),0.6,0.035),s)
         if not M.get('sparse') or bar%2==0: add(buf,piano(NOTE(ch[1+(bar%3)]),2.4,0.038),s+beat*0.5)
         if bar in (2,5) : add(buf,piano(NOTE(ch[3]+12),2.2,0.028),s)
+        if bar==0:
+            xx=X(beat*8+0.6); pad=sum(np.sin(2*np.pi*NOTE(m)*xx*(1+dt)) for m in ch[1:] for dt in (-0.003,0.003))
+            pad=lp(pad,30)*np.minimum(1,xx/1.2)*np.minimum(1,(beat*8+0.6-xx)/1.2)*0.006; add(buf,pad,s)
+            add(buf,piano(NOTE(ch[0]-24),beat*8,0.05)*1.0,s); add(buf,cello(NOTE(ch[0]-24),beat*8,0.018),s)
+        if mood in ('light','work','hope') :
+            xx=X(0.09); add(buf,0.012*(rng.normal(0,1,len(xx))-lp(rng.normal(0,1,len(xx)),2))*np.exp(-xx*45),s+beat*0.5)
         s+=beat; k+=1
     i0,i1=int(a*sr),min(n,int(b*sr)); L=i1-i0
     if L>0:
@@ -58,8 +64,8 @@ for e in tl:
     if 'ปิด' in e.get('scene',''): continue
     if bg=='greenhouse': amb[i0:i1]+=0.012*np.sin(2*np.pi*110*tt)+0.012*lp(nz,4)+0.006*np.sin(2*np.pi*4800*tt)*(np.sin(2*np.pi*22*tt)>0.5)
     elif bg=='room':
-        amb[i0:i1]+=0.01*np.sin(2*np.pi*60*tt)+0.008*lp(nz,40)
-        if tod in ('night','late'): amb[i0:i1]+=0.006*np.sin(2*np.pi*3900*tt)*(np.sin(2*np.pi*13*tt)>0.7)*(np.sin(2*np.pi*0.5*tt)>0)
+        amb[i0:i1]+=0.006*lp(lp(nz,40),40)   # room tone (soft, dark)
+        if tod in ('night','late'): amb[i0:i1]+=0.004*lp(lp(nz,12),12)*(0.5+0.5*np.sin(2*np.pi*0.15*tt))  # soft wind
     elif bg in ('van_in','van_out'): amb[i0:i1]+=0.05*np.sin(2*np.pi*48*tt)*(1+0.2*np.sin(2*np.pi*0.7*tt))+0.05*lp(nz,30)
     elif bg in ('orchard','lunch','yard'):
         amb[i0:i1]+=0.014*lp(nz,60)
@@ -72,7 +78,7 @@ for e in tl:
         for _ in range(int((b-a)/1.4)):
             x=X(0.2); f=2600+rng.uniform(-400,1100); add(amb,0.02*np.sin(2*np.pi*(f+600*np.sin(2*np.pi*22*x))*x)*np.sin(np.pi*x/0.2),rng.uniform(a,b))
     elif bg=='home':  # คืนบ้านอีสาน: จิ้งหรีด กบ พัดลม
-        amb[i0:i1]+=0.01*np.sin(2*np.pi*4300*tt)*(np.sin(2*np.pi*16*tt)>0.5)+0.008*lp(nz,25)
+        amb[i0:i1]+=0.0025*(nz-lp(nz,2))*(np.sin(2*np.pi*16*tt)>0.5)*(np.sin(2*np.pi*0.4*tt)>0.3)+0.008*lp(nz,25)
         for q in np.arange(a,b,0.9): x=X(0.12); add(amb,0.02*np.sin(2*np.pi*(380-120*x)*x)*np.exp(-x*25),q+rng.uniform(0,0.3))
 # เอฟเฟกต์
 x=X(0.14); beep=0.14*np.sin(2*np.pi*1760*x)*np.minimum(1,(0.14-x)/0.02)
@@ -113,16 +119,37 @@ for e in tl:
     if f=='boil':
         for q in np.arange(a,b,0.07): xx=X(0.05); add(sfx,0.03*np.sin(2*np.pi*rng.uniform(300,900)*xx)*np.exp(-xx*60),q+rng.uniform(0,0.05))
     if f=='heat': add(sfx,X(0.05)*0+0.08*np.exp(-X(0.05)*90),a+0.1)
+def whoosh(d=0.55,amp=0.05):
+    xx=X(d); nzz=rng.normal(0,1,len(xx)); env=np.sin(np.pi*xx/d)**2
+    k=np.clip((xx/d*28).astype(int)+2,2,30); out=np.zeros(len(xx)); c=np.cumsum(np.insert(nzz,0,0))
+    idx=np.arange(len(xx)); lo=np.maximum(0,idx-k); out=(c[idx+1]-c[lo])/(idx+1-lo)
+    return amp*(nzz*0.25+out)*env
+popup=0.08*np.sin(2*np.pi*(900+2600*X(0.09))*X(0.09))*np.exp(-X(0.09)*30)
+prev=None
+for e in tl:
+    sid=e.get('scene','')
+    if prev is not None and sid!=prev and e['t0']>0.5: add(sfx,whoosh(),e['t0']-0.3)
+    prev=sid
+    if e.get('cap'): add(sfx,popup,e['t0']+0.05)
+    if e.get('say'): add(sfx,popup*0.3,e['t0'])
+    if e.get('shock'): add(sfx,whoosh(0.35,0.07),e['t0'])
+    if e.get('fx')=='spicy':
+        for q in np.arange(e['t0']+0.1,e['t1'],0.5): add(sfx,0.03*(rng.normal(0,1,int(0.3*sr))-lp(rng.normal(0,1,int(0.3*sr)),2))*np.sin(np.pi*X(0.3)/0.3),q)
 mus*=np.minimum(1,np.maximum(0,(BODY-t)/1.5)); mus[t>BODY]=0; amb[t>BODY]=0
-bed=mus*0.75+amb+sfx; bed=bed/np.max(np.abs(bed))*0.45
+bed=mus*0.75+amb+sfx; bed=bed/np.max(np.abs(bed))*0.30
 wv=wave.open(D+'bed.wav','wb'); wv.setnchannels(1); wv.setsampwidth(2); wv.setframerate(sr); wv.writeframes(np.int16(bed*32767).tobytes()); wv.close()
 ins=['-i',D+'bed.wav']; fl=[]; k=0
 for e in tl:
     if e['say']:
-        si,bi=e['key'].split('_'); ins+=['-i',D+f'v_{si}_{bi}.wav']; k+=1; fl.append(f'[{k}:a]adelay={int(e["t0"]*1000)}:all=1[v{k}]')
-fc=';'.join(fl)+';'+''.join(f'[v{i}]' for i in range(1,k+1))+f'amix=inputs={k}:normalize=0,aecho=0.8:0.4:18|31:0.04|0.025,apad=whole_dur={DUR}[vo];[vo]asplit[a][b];[0:a][a]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=500[bd];[bd][b]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,aformat=channel_layouts=stereo[o]'
+        si,bi=e['key'].split('_'); ins+=['-i',D+f'v_{si}_{bi}.wav']; k+=1; fl.append(f'[{k}:a]highpass=f=85,bass=g=2:f=140,equalizer=f=300:t=q:w=1.2:g=-1,equalizer=f=3200:t=q:w=1.5:g=2.5,treble=g=4:f=6000,acompressor=threshold=0.1:ratio=3.5:attack=4:release=60:makeup=1.5,adelay={int(e["t0"]*1000)}:all=1[v{k}]')
+fc=';'.join(fl)+';'+''.join(f'[v{i}]' for i in range(1,k+1))+f'amix=inputs={k}:normalize=0,aecho=0.8:0.4:18|31:0.04|0.025,apad=whole_dur={DUR}[vo];[vo]asplit[a][b];[0:a][a]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=500[bd];[bd][b]amix=inputs=2:normalize=0,acompressor=threshold=0.12:ratio=2.5:attack=10:release=200:makeup=2,loudnorm=I=-14:TP=-1.5:LRA=11,aformat=channel_layouts=stereo[o]'
 subprocess.run(['ffmpeg','-y','-loglevel','error']+ins+['-filter_complex',fc,'-map','[o]','-t',str(DUR),'-ar','48000',D+'mix.wav'],check=True)
 lst=D+'parts.txt'; open(lst,'w').write(''.join(f"file '{D}{PARTS}{i}.mp4'\n" for i in range(4)))
 subprocess.run(['ffmpeg','-y','-loglevel','error','-f','concat','-safe','0','-i',lst,'-c','copy',D+'video.mp4'],check=True)
 subprocess.run(['ffmpeg','-y','-loglevel','error','-i',D+'video.mp4','-i',D+'mix.wav','-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-b:a','192k','-shortest','-movflags','+faststart',OUT],check=True)
-print('ok')
+for _pass in range(2):
+  r=subprocess.run(['ffmpeg','-nostats','-i',OUT,'-af','ebur128','-f','null','-'],capture_output=True,text=True).stderr
+  I=float([l for l in r.splitlines() if l.strip().startswith('I:')][-1].split()[1]); g=-14.0-I
+  if abs(g)>0.3:
+    tmp=OUT+'.tmp.mp4'; subprocess.run(['ffmpeg','-y','-loglevel','error','-i',OUT,'-c:v','copy','-af',f'volume={g:.2f}dB,alimiter=limit=0.89:level=disabled','-c:a','aac','-b:a','192k','-movflags','+faststart',tmp],check=True); __import__('os').replace(tmp,OUT)
+print('ok',round(I,1),'->',-14)
