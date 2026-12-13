@@ -166,6 +166,8 @@ SCENES=[
   dict(say=(KG,'ขาวหยังพี่ | หน้าหนาวมันหนาวหลาย ผิวแห้งคือเกล็ดปลา',''), cam=('close',KG), st={KG:dict(act='stand',face='laugh')}),
   dict(dur=1.8, cam=('wide',), st={TN:dict(act='laugh'),SP:dict(act='laugh',face='laugh')}),
   dict(say=(SP,'{0,0}กินแหน่ ๆ | ลาบ ส้มตำ แซ่บ ๆ ทั้งนั้น',''), cam=('close',SP), st={SP:dict(act='point',face='happy')}),
+  dict(dur=3.0, cam=('pan',400,2000), st={SP:dict(act='wave',face='laugh'),TN:dict(act='laugh',face='laugh')}),
+  dict(dur=2.6, cam=('at',2130,1900,900)),
   dict(dur=2.0, cam=('wide',), st={Y:dict(to=950)}),
   dict(say=(KG,'บักยอด! มานี่ ๆ | กูสิเอาฮูปให้เบิ่ง',''), cam=('two',Y,KG), st={KG:dict(act='phone',prop='phone',face='happy'),TN:dict(act='stand')}),
  ]),
@@ -184,7 +186,9 @@ SCENES=[
   dict(say=(KG,'อย่าไปจ่ายเงินให้นายหน้าเถื่อน | กูเห็นหลายคนโดนหลอกจนหมดตัว',''), cam=('two',KG,Y), st={KG:dict(act='stand')}),
   dict(say=(Y,'เออ ขอบใจหลายเด้อเก่ง',''), cam=('close',Y), st={Y:dict(face='happy')}),
   dict(dur=4.0, over='kphotos', ph=2, cam=('ecu',Y), st={Y:dict(face='soft')}),
+  dict(dur=2.8, cam=('two',Y,KG), st={KG:dict(act='laugh',face='laugh'),Y:dict(face='laugh')}),
   dict(say=(NR,'ภาพบ้านหลังใหม่ในมือถือของเพื่อน | จุดประกายความหวังเล็ก ๆ ในใจของยอด',''), cam=('at',1200,1500,1615), st={Y:dict(face='happy')}),
+  dict(dur=3.0, cam=('wide',), st={Y:dict(to=150,facing=-1),KG:dict(act='wave')}),
  ]),
  # ================= 5 คืนที่หลังคารั่ว (06:40-08:20)
  dict(id='S5 ฝนตก', g=5, bg='leak_room', tod='night', rain=True, look='blue', objs=[('bedding',800)],
@@ -198,6 +202,7 @@ SCENES=[
  dict(id='S5b รองน้ำ', g=5, bg='leak_room', tod='night', rain=True, look='blue', cut=True, objs=[('basin',560,300),('basin',1240,240),('basin',1860,350),('bedding',800)],
   st={KP:dict(x=1700,act='crouch_pick',face='worry',facing=-1),Y:dict(x=1100,act='carry',prop='blanket',face='worry',facing=-1),BK:dict(x=500,act='sit_floor',face='worry',facing=1)}, beats=[
   dict(dur=2.6, cam=('wide',), st={Y:dict(to=400)}),
+  dict(dur=2.2, cam=('at',1860,1950,800)),
   dict(dur=2.0, cam=('at',1240,1900,900)),
   dict(say=(BK,'{-2,0}พ่อ | เมื่อไหร่บ้านเฮาสิบ่เปียก?',''), cam=('close',BK)),
   dict(dur=1.8, cam=('ecu',Y), st={Y:dict(act='stand',prop=None,face='holdtears',facing=1)}),
@@ -224,6 +229,7 @@ SCENES=[
   st={KP:dict(x=850,act='pick_veg',face='soft',facing=1),Y:dict(x=2300,act='stand',face='neutral',facing=-1)}, beats=[
   dict(dur=3.0, cam=('at',1200,1400,1615), music='soft'),
   dict(dur=2.4, cam=('med',KP)),
+  dict(dur=2.6, cam=('at',600,500,1100)),
   dict(dur=2.4, cam=('wide',), st={Y:dict(to=1500)}),
   dict(say=(Y,'แม่...',''), cam=('two',KP,Y)),
   dict(say=(KP,'{-2,0}ว่าจั่งได๋ลูก | มื้อนี้บ่ไปเฮ็ดงานบ่?',''), cam=('close',KP)),
@@ -244,6 +250,7 @@ SCENES=[
   dict(dur=2.2, cam=('ecu',KP)),
   dict(say=(KP,'{-4,-2}ถ้าเจ้าตัดสินใจแล้ว | แม่กะสิช่วย | แต่ต้องไปให้ถูกต้องเด้อ',''), cam=('close',KP), st={KP:dict(face='soft')}, hold=1.0),
   dict(say=(Y,'ขอบคุณเด้อแม่',''), cam=('two',KP,Y), st={Y:dict(act='hug_floor',face='holdtears'),KP:dict(act='hug_floor',face='holdtears')}),
+  dict(dur=2.6, cam=('ecu',Y), st={Y:dict(face='soft')}),
   dict(dur=3.0, cam=('at',1100,1900,1100)),
  ]),
  dict(id='S6b น้าสมพร', g=6, bg='yard_tree', tod='late_morning', cut=True, objs=[('vegbasket',1100)],
@@ -255,6 +262,7 @@ SCENES=[
   dict(say=(SP,'บ่ต้องห่วงเด้อยอด | ใบข้าว น้ากับเอื้อยสิช่วยกันเบิ่งเอง',''), cam=('two',SP,Y), st={SP:dict(face='soft',act='point')}),
   dict(say=(Y,'ขอบคุณหลายครับน้า',''), cam=('close',Y), st={Y:dict(face='happy')}),
   dict(dur=2.8, cam=('wide',), st={SP:dict(act='crouch_give',prop='veg')}),
+  dict(dur=2.6, cam=('two',KP,SP), st={SP:dict(act='laugh',prop=None,face='laugh'),KP:dict(face='happy')}),
  ]),
  # ================= 7 เตรียมตัวไปต่างประเทศ (10:30-12:00)
  dict(id='S7 หลายเดือน', g=7, bg='house_in', tod='morning', cut=True, st={}, beats=[
