@@ -387,6 +387,19 @@ if DIEG:
                 if (stv.get('act')=='laugh' or stv.get('face')=='laugh') and os.path.exists(D+f'laugh_{who}.wav'):
                     w=wave.open(D+f'laugh_{who}.wav'); lg=np.frombuffer(w.readframes(w.getnframes()),np.int16).astype(np.float32)/32768
                     add(sfx,lg*0.22,a+0.15+rng.uniform(0,0.3)); break
+if getattr(SC,'MINFX',False):          # เหลือเฉพาะเสียงที่จำเป็นต่อเรื่อง
+    amb[:]=0; sfx[:]=0
+    for e in tl:
+        a,b=e['t0'],e['t1']; i0,i1=int(a*sr),min(n,int(b*sr)); L=i1-i0
+        if L<=0: continue
+        si_,bi_=map(int,e['key'].split('_')); bb=SC.SCENES[si_]['beats'][bi_]; nz=rng.normal(0,1,L)
+        if e.get('rain') or e.get('bg')=='leak_room':
+            amb[i0:i1]+=0.022*lp(nz,4)+0.012*lp(lp(nz,20),20)                                   # ฝนตก
+            for q in np.arange(a,b,1.6): xx=X(0.12); add(amb,0.03*np.sin(2*np.pi*(1300-500*xx/0.12)*xx)*np.exp(-xx*40),q+rng.uniform(0,0.4))   # น้ำหยดลงกะละมัง
+        if e.get('fx')=='lightning':
+            xx=X(2.2); add(sfx,0.14*lp(lp(rng.normal(0,1,len(xx)),30),20)*np.exp(-xx*1.4)*(1-np.exp(-xx*8)),a+0.4)   # ฟ้าร้อง
+        if e.get('fx')=='ding': add(sfx,chime*0.7,a+0.1)                                          # แจ้งเตือนโทรศัพท์ (ข่าววันเดินทาง)
+        if bb.get('sigh'): xx=X(1.3); add(sfx,0.05*lp(rng.normal(0,1,len(xx)),4)*np.sin(np.pi*xx/1.3)**2*np.linspace(1,0.3,len(xx)),a+0.4)
 amb+=0.006*lp(rng.normal(0,1,n),3)+0.01*lp(lp(rng.normal(0,1,n),25),25)  # ลมอากาศเบา ๆ ตลอด ไม่ให้มีช่วงเงียบตาย
 mus*=np.minimum(1,np.maximum(0,(BODY-t)/1.5)); mus[t>BODY]=0; amb[t>BODY]=0
 # ================= ชุดเสียงต้นแบบ (sound_kit) =================

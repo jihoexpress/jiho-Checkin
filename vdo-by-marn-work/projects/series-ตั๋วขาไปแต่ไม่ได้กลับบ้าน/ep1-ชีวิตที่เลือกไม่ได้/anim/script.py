@@ -4,9 +4,9 @@
 Y,KP,BK,SP,TN,KG,VD,CL,KR,NR='yod','kp','bk','sp','ton','keng','vend','clerk','kru','nar'
 NAMES={'yod':'ยอด','kp':'แม่คำแพง','bk':'ใบข้าว','sp':'น้าสมพร','ton':'พี่ต้น','keng':'เก่ง','vend':'แม่ค้า','clerk':'เจ้าหน้าที่','kru':'คุณครู','nar':'ผู้บรรยาย'}
 NCOL={k:(255,255,255) for k in NAMES}
-TEMPO=1.0; PIECE_GAP=0.24; HOLD_K=0.85; SILENT_K=1.0; SILENT_MIN=1.2; FMIN=0.6
+TEMPO=1.0; PIECE_GAP=0.15; HOLD_K=0.4; SILENT_K=0.55; SILENT_MIN=0.9; FMIN=0.6   # จังหวะกระชับ: ตัดช่วงเงียบ/ค้างหลังพูด ไม่ให้คนปัดหนี
 NOLOGO=True; DRAMA=True
-TARGET={1:90,2:100,3:100,4:110,5:100,6:130,7:90,8:60}
+TARGET={}   # ไม่ยืดเวลาให้ครบ 13 นาทีแล้ว (ผู้ใช้ขอตัดช่วงเงียบ)
 SCENES=[
  # ================= 1 ชีวิตยามเช้าในชนบท (00:00-01:30)
  dict(id='S1 หมู่บ้าน', g=1, bg='village', tod='morning', st={}, beats=[
@@ -85,9 +85,9 @@ SCENES=[
      ('construct','noon',{Y:dict(x=600,act='carry',prop='bricks',face='neutral',sweat=1,facing=1)},('med',Y),None),
      ('construct','noon',{Y:dict(x=1400,act='crouch_pick',prop='hoe',face='stern',sweat=1,facing=1)},('close',Y),None),
      ('construct','noon',{Y:dict(x=1900,act='lift',prop='cementbag',face='stern',sweat=1,facing=1)},('med',Y),None),
-     ('construct','noon',{Y:dict(x=1000,act='carry',prop='bricks',face='tired',sweat=1,facing=-1)},('wide',),None)], mt=2.2,
+     ('construct','noon',{Y:dict(x=1000,act='carry',prop='bricks',face='tired',sweat=1,facing=-1)},('wide',),None)], mt=1.4,
   st={Y:dict(x=600,act='carry',face='neutral')}, beats=[
-  dict(dur=8.8, keep=True),
+  dict(dur=5.6, keep=True),
  ]),
  dict(id='S2d พักกินข้าว', g=2, bg='construct', tod='noon', look='warm', cut=True, nostool=True, objs=[('bricks',200,1,3),('sand',1900)],
   st={Y:dict(x=750,act='eat_floor',prop='lunchbox',face='tired',facing=1,sweat=1),TN:dict(x=1650,act='eat_floor',prop='lunchbox',face='neutral',facing=-1,sweat=1)}, beats=[
@@ -321,23 +321,21 @@ SCENES=[
   dict(dur=2.8, over='pocketfold', cam=('med',Y), st={Y:dict(act='stand',prop=None)}),
   dict(dur=1.6, cam=('insert',Y), st={Y:dict(pocket=True)}),
   dict(say=(Y,'พ่อสัญญา | พ่อจะกลับมาสร้างบ้านหลังนี้ให้หนู',''), cam=('two',Y,BK), st={Y:dict(act='crouch_hug',face='soft'),BK:dict(act='hug',face='happy')}, hold=1.0),
-  dict(dur=4.0, over='drawing_bz', cam=('two',Y,BK)),
+  dict(dur=3.0, over='drawing_bz', cam=('two',Y,BK)),
  ]),
  dict(id='S8b กินข้าวพร้อมหน้า', g=8, bg='thai_house', tod='sunset', look='warm', cut=True, objs=[('tray',1000),('chickens',2000,1,2)],
   st={KP:dict(x=650,act='eat_floor',face='happy',facing=1),SP:dict(x=380,act='eat_floor',face='happy',facing=1,z=-0.1),Y:dict(x=1350,act='eat_floor',face='happy',facing=-1,pocket=True),BK:dict(x=1000,act='eat_floor',face='laugh',facing=1,z=0.15)}, beats=[
   dict(dur=3.0, cam=('at',1000,2000,1500)),
-  dict(dur=2.6, cam=('two',BK,Y), st={BK:dict(act='laugh')}),
-  dict(dur=2.6, cam=('two',KP,SP), st={SP:dict(act='laugh_sit')}),
   dict(dur=2.6, cam=('insert',Y)),
   dict(dur=3.4, cam=('wide',), st={BK:dict(act='eat_floor')}),
  ]),
  dict(id='S8c ธรรมชาติ', g=8, bg='village', tod='sunset', cut=True, st={}, beats=[
-  dict(dur=5.0, cam=('at',1200,1700,1200,1000), music='hush'),
-  dict(dur=5.0, cam=('at',1000,1400,1615), fx='fadeout'),
+  dict(dur=5.0, cam=('at',1000,1400,1615), fx='fadeout', music='hush'),
  ]),
 ]
 NOMUSIC=True     # คำสั่งผู้ใช้: ห้ามดนตรี/เพลง/เสียงร้องเพลงทุกชนิด
 DIEGETIC=True    # ใช้เฉพาะเสียงพูด + เสียงที่เกิดจริงในฉาก
+MINFX=True       # เอฟเฟกต์เท่าที่จำเป็นต่อเรื่องเท่านั้น: ฝน/ฟ้าร้อง/น้ำหยด ถอนหายใจ แจ้งเตือนโทรศัพท์ (ตัดเสียงงานเลี้ยง ฝีเท้า ค้อน นก จานชาม ฯลฯ)
 HUMAN=True       # ทำนองพูดแบบคน (voice_human): ต้นวลีสูง ท้ายประโยคตก ผู้บรรยายหายใจก่อนพูด
 # เสียงหัวเราะจริงของตัวละคร (voice_extra.py สร้างไฟล์ laugh_<who>.wav) ใช้ในช็อตหัวเราะที่ไม่มีบทพูด
 LAUGH={'yod':'ฮ่า ฮ่า ฮ่า','bk':'คิก คิก คิก','keng':'ฮ่า ฮ่า ฮ่า ฮ่า','ton':'ฮ่า ฮ่า','sp':'ฮ่า ฮ่า ฮ่า','kp':'ฮึ ฮึ'}
