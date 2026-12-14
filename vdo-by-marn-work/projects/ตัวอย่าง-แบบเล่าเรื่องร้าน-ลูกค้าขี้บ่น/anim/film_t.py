@@ -152,6 +152,28 @@ def draw_box(d,x,g,state,t):
     elif state=='open':
         d.polygon([(x-260,g-330),(x-330,g-430),(x-40,g-430),(x,g-330)],fill=dk,outline=INK); d.polygon([(x+260,g-330),(x+330,g-430),(x+40,g-430),(x,g-330)],fill=dk,outline=INK)
         for k,(cc,w) in enumerate([((250,240,200),110),((215,50,40),90),((150,90,40),80),((245,235,215),100)]): xx=x-190+k*125; d.rounded_rectangle((xx-w/2,g-400,xx+w/2,g-300),16,fill=cc,outline=INK,width=4)
+    elif state=='old':   # กล่องเก่าบาง ยับ เทปน้อย
+        d.rectangle((x-260,g-330,x+260,g),fill=(176,140,98),outline=INK,width=W_)
+        d.polygon([(x-260,g-330),(x-120,g-345),(x+60,g-322),(x+260,g-338),(x+260,g-300),(x-260,g-300)],fill=(160,124,86),outline=INK)
+        d.line((x-60,g-338,x+20,g-300),fill=(214,206,170),width=22)
+        for (a1,b1,a2,b2) in ((x-200,g-220,x-140,g-170),(x+120,g-120,x+190,g-60),(x-60,g-90,x+10,g-40)): d.line((a1,b1,a2,b2),fill=(130,98,66),width=5)
+        d.line((x+230,g-330,x+250,g-250),fill=(120,90,60),width=6)
+    elif state=='wrapped':   # กล่องใหม่แข็งแรง เทปคาดครบ + สติกเกอร์ระวังแตก (ไอคอน)
+        d.rectangle((x-260,g-330,x+260,g),fill=c,outline=INK,width=W_); d.line((x-260,g-200,x+260,g-200),fill=dk,width=4)
+        d.rectangle((x-260,g-345,x+260,g-320),fill=(225,190,140),outline=INK,width=5)
+        d.rectangle((x-34,g-345,x+34,g),fill=(236,226,196),outline=INK,width=3); d.rectangle((x-260,g-190,x+260,g-150),fill=(236,226,196),outline=INK,width=3)
+        sx_,sy_=x+160,g-90; d.rounded_rectangle((sx_-62,sy_-62,sx_+62,sy_+62),10,fill=(250,250,250),outline=(200,40,40),width=6)
+        d.polygon([(sx_-26,sy_-40),(sx_+26,sy_-40),(sx_+14,sy_),(sx_-14,sy_)],outline=(200,40,40),width=5); d.line((sx_,sy_,sx_,sy_+30),fill=(200,40,40),width=5); d.line((sx_-18,sy_+32,sx_+18,sy_+32),fill=(200,40,40),width=5)
+    elif state=='bubble':   # เปิดฝา เห็นบับเบิลห่อของ
+        d.rectangle((x-260,g-330,x+260,g),fill=c,outline=INK,width=W_)
+        d.polygon([(x-260,g-330),(x-330,g-430),(x-40,g-430),(x,g-330)],fill=dk,outline=INK); d.polygon([(x+260,g-330),(x+330,g-430),(x+40,g-430),(x,g-330)],fill=dk,outline=INK)
+        for k in range(4):
+            xx=x-190+k*125; d.rounded_rectangle((xx-56,g-410,xx+56,g-300),22,fill=(214,232,244),outline=INK,width=4)
+            for q in range(6): d.ellipse((xx-44+(q%3)*30,g-395+(q//3)*36,xx-24+(q%3)*30,g-375+(q//3)*36),outline=(170,200,225),width=3)
+    elif state=='crushed':   # กล่องยุบ มุมพับ มีคราบเปียก
+        d.polygon([(x-260,g),(x-260,g-300),(x-60,g-330),(x+120,g-230),(x+260,g-260),(x+260,g)],fill=(176,140,98),outline=INK)
+        d.line((x-60,g-330,x-20,g-120),fill=(130,98,66),width=6); d.line((x+120,g-230,x+150,g-60),fill=(130,98,66),width=6)
+        d.ellipse((x-150,g-150,x+40,g-20),fill=(150,112,74)); d.ellipse((x+60,g-110,x+170,g-30),fill=(150,112,74))
     else:
         d.rectangle((x-260,g-345,x+260,g-320),fill=(225,190,140),outline=INK,width=5); d.rectangle((x-30,g-345,x+30,g),fill=(200,200,195))
         if state=='brand':
@@ -567,7 +589,7 @@ def clock_face(d,cx,cy,r,hh,mm,col=(255,255,255)):
     d.ellipse((cx-r*0.07,cy-r*0.07,cx+r*0.07,cy+r*0.07),fill=(200,40,40))
 def over_(fr,e,t):
     o=e['beat']['over']; lt=t-e['t0']; d_=max(0.01,e['t1']-e['t0']); kin=back_(lt/0.35)
-    if o in('phonejob','phonephoto','phonekid','oldhouse','phonemsg','callin','lunchbox','drawing','drawing_zoom'): return over2_(fr,e,t,o)
+    if o in('phonejob','phonephoto','phonekid','oldhouse','phonemsg','callin','lunchbox','drawing','drawing_zoom','photo_crushed'): return over2_(fr,e,t,o)
     if o in OV3: return over3_(fr,e,t,o)
     if o=='phonenight':   # มือถือตอนดึก: คลิปอาหาร + แบตลดลง + เวลาเดิน
         L,d=phone_box(); k=lt/d_
@@ -801,6 +823,12 @@ def draw_obj(img,d,ob,t,lt,e):
     elif k=='suitcase_open':
         d.rectangle((x-250,G-120,x+250,G-10),fill=(40,40,48),outline=INK,width=7); d.polygon([(x-250,G-120),(x-230,G-330),(x+230,G-330),(x+250,G-120)],fill=(52,52,62),outline=INK)
         for q,c in enumerate([(46,84,150),(240,240,236),(120,124,108)]): d.rounded_rectangle((x-220+q*150,G-110,x-90+q*150,G-40),14,fill=c,outline=INK,width=4)
+    elif k=='orangebag':
+        yo=ob[2] if len(ob)>2 else 0; G=G+yo
+        d.polygon([(x-120,G),(x+120,G),(x+100,G-200),(x-100,G-200)],fill=(238,240,244),outline=INK)
+        for q in range(5): xx=x-70+(q%3)*70; yy=G-230-(q//3)*60; d.ellipse((xx-40,yy-40,xx+40,yy+40),fill=(245,150,40),outline=INK,width=5); d.line((xx,yy-40,xx+10,yy-55),fill=(60,120,50),width=6)
+        d.polygon([(x-100,G-200),(x+100,G-200),(x+120,G),(x-120,G)],fill=(240,242,246),outline=INK)
+        for s_ in(-1,1): d.arc((x+s_*50-50,G-300,x+s_*50+50,G-170),200,340,fill=INK,width=6)
     elif k=='suitcase':
         d.rounded_rectangle((x-110,G-330,x+110,G-30),24,fill=(40,70,120),outline=INK,width=7); d.line((x-40,G-330,x-40,G-420,x+40,G-420,x+40,G-330),fill=(60,60,66),width=12)
         for s_ in(-1,1): d.ellipse((x+s_*70-22,G-40,x+s_*70+22,G+4),fill=(30,30,34))
@@ -919,6 +947,21 @@ def over2_(fr,e,t,o):
             d.rounded_rectangle((60,420,580,760),36,fill=(250,250,252),outline=(200,200,210),width=3); d.ellipse((85,445,165,525),fill=(250,200,80),outline=INK,width=3)
             L.alpha_composite(timg('ใบข้าว',40,(30,30,40),0,700),(185,455))
             for q,ln in enumerate(['พ่อ เลิกงานหรือยัง','หนูรอคุยกับพ่ออยู่']): L.alpha_composite(timg(ln,40,(40,40,50),0,500),(90,560+q*80))
+        put(fr,L,W/2,880,1.0)
+    if o=='photo_crushed':   # แชตจากลูกสาว: รูปกล่องยุบ + อีโมจิร้องไห้ (ไม่มีข้อความยาว)
+        L,d=phone_box(); d.rectangle((34,90,606,1000),fill=(236,240,246)); a=ease((lt-0.4)/0.5)
+        d.ellipse((60,120,140,200),fill=(246,150,186),outline=INK,width=3); L.alpha_composite(timg('ลูกสาว',40,(30,30,40),0,700),(160,135))
+        if a>0:
+            d.rounded_rectangle((60,250,560,640),30,fill=(255,255,255),outline=(200,200,210),width=3)
+            draw_box(d,310,600,'crushed',t) if False else None
+            bx,by=310,600; d.polygon([(bx-170,by),(bx-170,by-200),(bx-40,by-220),(bx+80,by-150),(bx+170,by-170),(bx+170,by)],fill=(176,140,98),outline=INK)
+            d.line((bx-40,by-220,bx-10,by-80),fill=(130,98,66),width=5); d.ellipse((bx-100,by-100,bx+20,by-20),fill=(150,112,74))
+        b2=ease((lt-1.3)/0.4)
+        if b2>0:
+            d.rounded_rectangle((60,680,420,800),30,fill=(255,255,255),outline=(200,200,210),width=3)
+            for q,cx_ in enumerate((130,240,350)):
+                d.ellipse((cx_-40,700,cx_+40,780),fill=(250,200,60),outline=INK,width=3); d.arc((cx_-20,745,cx_+20,775),200,340,fill=INK,width=4)
+                d.line((cx_-22,725,cx_-8,728),fill=INK,width=4); d.line((cx_+8,728,cx_+22,725),fill=INK,width=4); d.ellipse((cx_-28,735,cx_-16,760),fill=(90,170,240))
         put(fr,L,W/2,880,1.0)
     if o=='callin':
         L,d=phone_box(); d.rectangle((34,90,606,1000),fill=(40,48,60))
