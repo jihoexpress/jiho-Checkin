@@ -11,9 +11,9 @@ SCENES=[
  # ================= 1 คืนก่อนเดินทาง
  dict(id='S1 จัดกระเป๋า', g=1, bg='house_in', tod='night', objs=[('suitcase_open',1150),('lamp',1900,1,1250)],
   st={KP:dict(x=650,act='sit_floor',face='soft',facing=1),Y:dict(x=1650,act='sit_floor',face='neutral',facing=-1),BK:dict(x=2300,act='stand',face='neutral',facing=-1,vis=False)}, beats=[
-  dict(dur=2.0, cam=('wide',)),
-  dict(say=(NR,'คืนสุดท้ายก่อนวันเดินทาง | บ้านไม้หลังเดิม ดูเงียบกว่าทุกคืน',''), cam=('at',1150,1700,1500,1250)),
-  dict(say=(NR,'แม่คำแพงช่วยลูกชายจัดกระเป๋า | เสื้อผ้า เอกสาร ของใช้ ถูกพับอย่างตั้งใจทีละชิ้น',''), cam=('two',KP,Y), st={KP:dict(act='write_floor')}),
+  dict(dur=2.0, cam=('pan',500,1900), st={KP:dict(act='write_floor')}),
+  dict(say=(NR,'คืนสุดท้ายก่อนวันเดินทาง | บ้านไม้หลังเดิม ดูเงียบกว่าทุกคืน',''), cam=('at',1150,1700,1700,1000), st={KP:dict(act='offer_floor',prop='shirt',face='soft'),Y:dict(face='soft')}),
+  dict(say=(NR,'แม่คำแพงช่วยลูกชายจัดกระเป๋า | เสื้อผ้า เอกสาร ของใช้ ถูกพับอย่างตั้งใจทีละชิ้น',''), cam=('pan',700,1600), st={KP:dict(act='write_floor',prop=None),Y:dict(act='crouch_pick',prop='shirt',to=1450,face='neutral')}),
   dict(say=(KP,'{-2,0}เสื้อหนาวเอาไปนำเด้อ | ได้ยินว่าพุ้นหนาวหลาย',''), cam=('close',KP), st={KP:dict(act='give',prop='shirt',face='worry')}),
   dict(say=(Y,'ครับแม่ | เอกสารลูกกะใส่ซองไว้ครบแล้ว',''), cam=('close',Y), st={Y:dict(act='receive',prop='folder',face='soft'),KP:dict(act='sit_floor',prop=None)}),
   dict(say=(KP,'{-2,0}พาสปอร์ต ตั๋วเครื่องบิน | กวดเบิ่งอีกเทื่อหนึ่งเด้อลูก',''), cam=('two',KP,Y), st={Y:dict(act='read_floor',prop='folder')}),
