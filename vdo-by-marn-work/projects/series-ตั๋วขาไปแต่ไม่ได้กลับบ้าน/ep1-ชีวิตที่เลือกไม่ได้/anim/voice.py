@@ -1,4 +1,4 @@
-# สร้างเสียงพากย์ทีละช่วง (ปรับความเร็ว/ระดับเสียงตามอารมณ์) + เว้นจังหวะเงียบ + เสียงในโทรศัพท์
+# แบบเสียง "ผู้บรรยายชายหนุ่ม เล่าแบบคน" (อ้างอิง styles/แบบเสียง-ผู้บรรยายชายหนุ่ม.md) · ใช้แทน anim/voice.py ได้เลย: cp styles/voice_human.py projects/<โปรเจกต์>/anim/voice.py
 import subprocess, os, time, json, sys, hashlib, re
 import numpy as np
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import script as S
@@ -29,15 +29,26 @@ for si,sc in enumerate(S.SCENES):
         for piece in [x.strip() for x in txt.split('|') if x.strip()]:
             if piece.startswith('~'): parts.append(np.zeros(int(float(piece[1:])*SR),np.float32)); continue
             m=re.match(r'\{(-?\d+),(-?\d+)\}(.*)',piece); dr,dp,tx=(int(m[1]),int(m[2]),m[3]) if m else (0,0,piece)
+            if getattr(S,'HUMAN',False):                     # ทำนองแบบคนเล่า: วลีแรกสูงขึ้นนิด วลีสุดท้ายลดเสียงและช้าลง (เสียงตกท้ายประโยค)
+                pcs=[x for x in txt.split('|') if x.strip() and not x.strip().startswith('~')]
+                k=sum(1 for p in parts if p.dtype==np.float32 and p.size and p.any()); last=(k==len(pcs)-1)
+                jr=np.random.default_rng(int(hashlib.md5(tx.encode()).hexdigest()[:6],16)); dr+=int(jr.integers(-2,3)); dp+=int(jr.integers(-2,3))
+                if k==0 and len(pcs)>1: dp+=3; dr+=2
+                if last: dp-=3; dr-=3
             a=seg(who,tx,dr,dp,sc.get('phone') or b.get('tel'))
             if a is None: parts=None; break
             f=min(len(a)//4,240); a[:f]*=np.linspace(0,1,f); a[-f:]*=np.linspace(1,0,f)
             rg=np.random.default_rng(len(parts)+si*31+bi); a=a*rg.uniform(0.85,1.0)   # ความดังแต่ละวลีไม่เท่ากันแบบคนพูด
             parts+=[a,np.zeros(int(getattr(S,'PIECE_GAP',0.2)*rg.uniform(0.6,1.5)*SR),np.float32)]
         if parts is None: print('miss',si,bi,flush=True); continue
-        a=np.concatenate(parts[:-1] if len(parts)>1 else parts); a=a/max(1,np.max(np.abs(a)))*0.9*32767
+        a=np.concatenate(parts[:-1] if len(parts)>1 else parts)
+        if getattr(S,'HUMAN',False) and who=='nar':          # หายใจเข้าเบา ๆ ก่อนเริ่มพูด (นอยส์กรองย่าน 1-5 kHz)
+            br=np.random.default_rng(si*7+bi).standard_normal(int(0.32*SR)).astype(np.float32)
+            br=np.convolve(br,np.ones(6)/6,'same')-np.convolve(br,np.ones(60)/60,'same'); br*=np.sin(np.linspace(0,np.pi,br.size))**2
+            br=br/np.max(np.abs(br))*np.max(np.abs(a))*0.05; a=np.concatenate([br,np.zeros(int(0.07*SR),np.float32),a])
+        a=a/max(1,np.max(np.abs(a)))*0.9*32767
         wav=D+f'v_{si}_{bi}.wav'
-        subprocess.run(['ffmpeg','-y','-loglevel','error','-f','s16le','-ar',str(SR),'-ac','1','-i','-','-af','acompressor=threshold=0.15:ratio=3:attack=5:release=80',wav],input=a.astype(np.int16).tobytes(),check=True)
+        subprocess.run(['ffmpeg','-y','-loglevel','error','-f','s16le','-ar',str(SR),'-ac','1','-i','-','-af',('acompressor=threshold=0.2:ratio=2:attack=8:release=120' if getattr(S,'HUMAN',False) else 'acompressor=threshold=0.15:ratio=3:attack=5:release=80'),wav],input=a.astype(np.int16).tobytes(),check=True)
         m=1600; e=[float(np.sqrt(np.mean(a[j:j+m]**2))) for j in range(0,len(a),m)]; mx=max(e) or 1
         out[f'{si}_{bi}']={'dur':len(a)/SR,'env':[x/mx for x in e],'who':who}
         print('ok',si,bi,who,round(len(a)/SR,1),flush=True)

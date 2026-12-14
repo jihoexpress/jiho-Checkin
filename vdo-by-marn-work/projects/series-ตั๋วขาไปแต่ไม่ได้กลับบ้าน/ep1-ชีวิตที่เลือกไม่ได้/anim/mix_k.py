@@ -244,6 +244,9 @@ def whoosh(d=0.55,amp=0.05):
     return amp*(nzz*0.25+out)*env
 popup=0.08*np.sin(2*np.pi*(900+2600*X(0.09))*X(0.09))*np.exp(-X(0.09)*30)
 import os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import script as SC
+DIEG=getattr(SC,'DIEGETIC',False)   # True = ใช้เฉพาะเสียงที่เกิดจริงในฉาก (ไม่มีเสียงวูบ/ป๊อป/ไรเซอร์/ฮิต)
+if DIEG:
+    whoosh=lambda d=0.55,amp=0.05: np.zeros(int(d*sr)); popup=popup*0
 prev=None
 for e in tl:
     si_,bi_=map(int,e['key'].split('_')); bb=SC.SCENES[si_]['beats'][bi_]
@@ -349,6 +352,41 @@ for e in tl:
         for q in np.arange(a,b,0.25): add(sfx,whoosh(0.2,0.03),q)
     if e.get('fx')=='spicy':
         for q in np.arange(e['t0']+0.1,e['t1'],0.5): add(sfx,0.03*(rng.normal(0,1,int(0.3*sr))-lp(rng.normal(0,1,int(0.3*sr)),2))*np.sin(np.pi*X(0.3)/0.3),q)
+if DIEG:
+    def rooster(q,g=0.022):
+        xx=X(1.3); f=np.interp(xx,[0,0.15,0.35,0.9,1.3],[480,720,820,760,520]); v=np.sin(2*np.pi*np.cumsum(f)/sr)
+        v=np.tanh(3*v)*0.5+0.5*np.sin(4*np.pi*np.cumsum(f)/sr); add(amb,g*v*np.minimum(1,xx/0.05)*np.minimum(1,(1.3-xx)/0.3),q)
+    def murmur(a,b,g=0.006,every=0.45):
+        for q in np.arange(a,b,every): xx=X(0.32); add(amb,g*np.sin(2*np.pi*rng.uniform(140,300)*xx)*(1+0.5*np.sin(2*np.pi*rng.uniform(4,7)*xx))*np.sin(np.pi*xx/0.32),q+rng.uniform(0,0.3))
+    def rustle(q,d=0.6,g=0.04): xx=X(d); add(sfx,g*(rng.normal(0,1,len(xx))-lp(rng.normal(0,1,len(xx)),3))*np.sin(np.pi*xx/d)**2,q)
+    def clink(q,g=0.035): xx=X(0.35); add(sfx,g*sum(np.sin(2*np.pi*f*xx)*np.exp(-xx*k) for f,k in ((2900,14),(4300,20),(6100,26))),q)
+    LS=SC.LAUGH if hasattr(SC,'LAUGH') else {}
+    for e in tl:
+        a,b=e['t0'],e['t1']; bg=e.get('bg'); tod=e.get('tod'); si_,bi_=map(int,e['key'].split('_')); sc_=SC.SCENES[si_]; bb=sc_['beats'][bi_]
+        objs=[o[0] for o in sc_.get('objs',[])]
+        if bg=='thai_house' and tod in('dawn','morning') and bi_%3==0: rooster(a+0.6,0.016)
+        if 'steamer' in objs:                       # นึ่งข้าวเหนียว: ไอน้ำฟู่ + น้ำเดือด
+            xx=X(b-a); add(sfx,0.012*(rng.normal(0,1,len(xx))-lp(rng.normal(0,1,len(xx)),2)),a)
+            for q in np.arange(a,b,0.11): xx=X(0.05); add(sfx,0.012*np.sin(2*np.pi*rng.uniform(250,700)*xx)*np.exp(-xx*60),q+rng.uniform(0,0.08))
+        if 'tray' in objs and bi_%2==0:            # จานชาม/ช้อนกระทบ
+            for q in np.arange(a+0.4,b,2.2): clink(q+rng.uniform(0,0.5),0.02)
+        if bg=='construct': murmur(a,b,0.004,0.9)
+        if bg=='party':                             # ปิ้งย่าง + จานชาม + คนคุยกัน (ไม่มีเพลง)
+            xx=X(b-a); cr=rng.normal(0,1,len(xx))-lp(rng.normal(0,1,len(xx)),2); add(amb,0.010*cr*(rng.random(len(xx))<0.02)*8+0.004*cr,a)
+            for q in np.arange(a+0.3,b,1.7): clink(q+rng.uniform(0,0.6),0.018)
+            murmur(a,b,0.006,0.35)
+        if bg=='market' and bi_ in(1,3,5): rustle(a+0.5,0.7,0.05)   # ถุงพลาสติก
+        if bg=='yard_tree':                         # ลมพัดใบไม้
+            for q in np.arange(a,b,3.0): rustle(q+rng.uniform(0,1),1.4,0.012)
+        if bg=='leak_room' and bi_%4==1: xx=X(3.0); add(amb,0.05*lp(lp(rng.normal(0,1,len(xx)),40),30)*np.exp(-xx*1.2)*(1-np.exp(-xx*3)),a+0.5)   # ฟ้าร้องไกล ๆ
+        if bb.get('sigh'): xx=X(1.3); add(sfx,0.05*lp(rng.normal(0,1,len(xx)),4)*np.sin(np.pi*xx/1.3)**2*np.linspace(1,0.3,len(xx)),a+0.4)
+        if bb.get('over') in('ledger','hangul','calflip') : rustle(a+0.1,0.45,0.05)   # เปิดสมุด/พลิกหน้า
+        # หัวเราะ: เสียงหัวเราะจริงของตัวละครเอง (ไฟล์ laugh_<who>.wav จาก voice_extra.py) ในช็อตที่ไม่มีบทพูด
+        if not e.get('say'):
+            for who,stv in bb.get('st',{}).items():
+                if (stv.get('act')=='laugh' or stv.get('face')=='laugh') and os.path.exists(D+f'laugh_{who}.wav'):
+                    w=wave.open(D+f'laugh_{who}.wav'); lg=np.frombuffer(w.readframes(w.getnframes()),np.int16).astype(np.float32)/32768
+                    add(sfx,lg*0.22,a+0.15+rng.uniform(0,0.3)); break
 amb+=0.006*lp(rng.normal(0,1,n),3)+0.01*lp(lp(rng.normal(0,1,n),25),25)  # ลมอากาศเบา ๆ ตลอด ไม่ให้มีช่วงเงียบตาย
 mus*=np.minimum(1,np.maximum(0,(BODY-t)/1.5)); mus[t>BODY]=0; amb[t>BODY]=0
 # ================= ชุดเสียงต้นแบบ (sound_kit) =================
@@ -378,19 +416,21 @@ for mood,a,b_ in segs_all:
     if mood in('village','work2','work'): pass
 fade=np.minimum(1,np.maximum(0,(BODY-t)/2.5)); mk.b*=fade; mk.b[:,t>BODY]=0
 mu=K.Track(DUR); mu.b=mk.b+np.vstack([mus,mus])*1.6
+if getattr(SC,'NOMUSIC',False) or os.environ.get('NOMUSIC'): mu.b=mu.b*0   # ไม่มีดนตรี/เพลงทุกชนิด
 fxk=K.Track(DUR); fxk.b=np.vstack([sfx,sfx])
 am=K.Track(DUR); am.b=np.vstack([amb,amb])*0.8
 prev=None; hits=[]
 for e in tl:
     sid=e.get('scene','')
-    if prev is not None and sid!=prev and e['t0']>0.5: fxk.add(K.whoosh(0.4,0.09),e['t0']-0.37)   # วูบจบตรงจุดตัดฉาก
+    if prev is not None and sid!=prev and e['t0']>0.5 and not DIEG: fxk.add(K.whoosh(0.4,0.09),e['t0']-0.37)   # วูบจบตรงจุดตัดฉาก
     prev=sid
     if e.get('shock'): hits.append(e['t0'])
 for mood,a,b_ in segs_all:
     if mood=='low' and a>5: hits.append(a)          # ข่าวร้าย/อารมณ์ดิ่ง = จุดเปลี่ยนอารมณ์
 for h in sorted(set(round(x,2) for x in hits)):
-    fxk.add(K.riser(1.2,0.18),h-1.2); fxk.add(K.hit(0.35),h)
-fxk.add(K.thud(0.25),0.05)
+    if not DIEG: fxk.add(K.riser(1.2,0.18),h-1.2); fxk.add(K.hit(0.35),h)
+if not DIEG: fxk.add(K.thud(0.25),0.05)
+if DIEG: hits=[]
 print('hits',sorted(hits))
 K.VOICE_EQ='highpass=f=110,equalizer=f=200:t=q:w=1:g=-4,equalizer=f=3500:t=q:w=1.2:g=2.5,treble=g=3:f=6500,acompressor=threshold=0.1:ratio=4:attack=3:release=60:makeup=1.6'
 VOX=[(D+'v_%s_%s.wav'%tuple(e['key'].split('_')),e['t0']) for e in tl if e['say']]

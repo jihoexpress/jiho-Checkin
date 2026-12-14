@@ -910,7 +910,7 @@ def over2_(fr,e,t,o):
         d.rectangle((110,560,530,820),fill=(122,86,56),outline=INK,width=6); d.polygon([(70,570),(320,400),(570,570)],fill=(118,104,96),outline=INK)
         for x in (160,420): d.ellipse((x-14,470,x+14,490),fill=(176,184,196))
         for x in (120,280,500): d.rectangle((x,820,x+20,960),fill=(104,74,48))
-        L.alpha_composite(timg('บ้านที่อีสาน',40,(255,255,255),4,700),(70,130))
+        L.alpha_composite(timg('บ้านเกิด',40,(255,255,255),4,700),(70,130))
         put(fr,L,W/2,880+(1-kin)*900,1.0)
     if o=='phonemsg':
         L,d=phone_box(); d.rectangle((34,90,606,1000),fill=(30,40,70)); a=ease((lt-0.5)/0.5)
