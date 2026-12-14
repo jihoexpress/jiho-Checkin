@@ -378,6 +378,7 @@ for mood,a,b_ in segs_all:
     if mood in('village','work2','work'): pass
 fade=np.minimum(1,np.maximum(0,(BODY-t)/2.5)); mk.b*=fade; mk.b[:,t>BODY]=0
 mu=K.Track(DUR); mu.b=mk.b+np.vstack([mus,mus])*1.6
+if os.environ.get('NOMUSIC'): mu.b=mu.b*0   # NOMUSIC=1: ไม่ใส่ดนตรี เหลือเสียงพูด + เอฟเฟกต์ + บรรยากาศ
 fxk=K.Track(DUR); fxk.b=np.vstack([sfx,sfx])
 am=K.Track(DUR); am.b=np.vstack([amb,amb])*0.8
 prev=None; hits=[]
