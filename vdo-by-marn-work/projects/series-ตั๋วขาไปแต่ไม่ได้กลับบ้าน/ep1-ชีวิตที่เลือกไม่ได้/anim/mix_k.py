@@ -400,7 +400,7 @@ if getattr(SC,'MINFX',False):          # เหลือเฉพาะเสี
             xx=X(2.2); add(sfx,0.14*lp(lp(rng.normal(0,1,len(xx)),30),20)*np.exp(-xx*1.4)*(1-np.exp(-xx*8)),a+0.4)   # ฟ้าร้อง
         if e.get('fx')=='ding': add(sfx,chime*0.7,a+0.1)                                          # แจ้งเตือนโทรศัพท์ (ข่าววันเดินทาง)
         if bb.get('sigh'): xx=X(1.3); add(sfx,0.05*lp(rng.normal(0,1,len(xx)),4)*np.sin(np.pi*xx/1.3)**2*np.linspace(1,0.3,len(xx)),a+0.4)
-amb+=0.006*lp(rng.normal(0,1,n),3)+0.01*lp(lp(rng.normal(0,1,n),25),25)  # ลมอากาศเบา ๆ ตลอด ไม่ให้มีช่วงเงียบตาย
+if not getattr(SC,'MINFX',False): amb+=0.006*lp(rng.normal(0,1,n),3)+0.01*lp(lp(rng.normal(0,1,n),25),25)   # MINFX: ไม่ปูเสียงลม/ซ่าตลอดคลิป (ผู้ใช้ขอตัดเสียงซ่า)  # ลมอากาศเบา ๆ ตลอด ไม่ให้มีช่วงเงียบตาย
 mus*=np.minimum(1,np.maximum(0,(BODY-t)/1.5)); mus[t>BODY]=0; amb[t>BODY]=0
 # ================= ชุดเสียงต้นแบบ (sound_kit) =================
 sys.path.insert(0,'/home/user/jiho-Checkin/vdo-by-marn-work/styles'); import sound_kit as K
