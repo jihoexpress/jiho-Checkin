@@ -9,7 +9,7 @@ NOLOGO=True; DRAMA=True
 TARGET={}
 G0=-920   # ระดับเคาน์เตอร์ในฉากร้าน (เทียบพื้น)
 # น้ำเสียงคำพูดตัวละคร (ผู้บรรยายอ่านเอง): ป้า = ช้าลงนิด สูงขึ้นนิด · น้องพนักงาน = นุ่ม สูงขึ้น
-P_MO='{-4,10}'; P_SF='{2,22}'; P_SOFT='{-8,-4}'
+P_MO='{-6,-14}'; P_SF='{2,10}'; P_SOFT='{-8,-4}'
 SCENES=[
  # 1 ฮุก (~6 วิ)
  dict(id='H1 ฮุก', g=1, bg='parcel_shop', tod='late_morning', st={MO:dict(x=900,act='stand',face='sad',facing=1),SF:dict(x=1550,act='stand',face='puzzled',facing=-1)}, objs=[('orangebag',720,0)], beats=[
@@ -33,9 +33,9 @@ SCENES=[
   dict(say=(NR,P_SF+'หนูแค่อยากให้ของจากแม่ ถึงมือลูกครบทุกชิ้นค่ะ',''), cam=('close',SF), box=(1200,'bubble'), st={SF:dict(face='soft'),MO:dict(act='stand',face='soft')}),
  ]),
  dict(id='M1 ข้อคิด', g=5, bg='parcel_shop', tod='morning', cut=True, st={MO:dict(x=640,act='stand',face='happy',facing=1),SF:dict(x=1640,act='stand',face='happy',facing=-1)}, objs=[('orangebag',800,0)], box=(1200,'wrapped'), beats=[
-  dict(say=(NR,P_SOFT+'เพราะบางครั้ง ความละเอียดที่ดูยุ่งยาก | คือสิ่งที่พาความห่วงใย ไปถึงปลายทางครับ',''), cam=('at',1150,1900,1250,1500), music='tender'),
+  dict(say=(NR,P_SOFT+'เพราะบางครั้ง ความละเอียดที่ดูยุ่งยาก | คือสิ่งที่พาความห่วงใย ไปถึงปลายทางค่ะ',''), cam=('at',1150,1900,1250,1500), music='tender'),
   dict(dur=1.8, cam=('at',1150,1700,1000,1120), music='hush'),
  ]),
 ]
-VOICES={'nar':('th-TH-NiwatNeural',-10,-12)}
+VOICES={'nar':('th-TH-PremwadeeNeural',-8,-4)}   # ผู้บรรยายหญิง (เจ้าของไม่ชอบเสียงผู้ชาย)
 EQ={'nar':'highpass=f=90,equalizer=f=200:t=q:w=1:g=-2'}
