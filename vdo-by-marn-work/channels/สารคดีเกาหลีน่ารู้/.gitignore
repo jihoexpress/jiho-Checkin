@@ -1,0 +1,6 @@
+.env
+remotion/node_modules/
+remotion/public/ep/
+episodes/*/build/
+episodes/*/*.mp4
+__pycache__/
