@@ -29,11 +29,21 @@ def strip_html(s):
     return re.sub(r"<[^>]+>", "", s or "").strip()
 
 
-def fetch(ep_dir, title, width=1280):
-    q = dict(action="query", titles=title, prop="imageinfo", iiprop="url|extmetadata|size",
-             iiurlwidth=width, format="json")
-    d = json.loads(get(API + "?" + urllib.parse.urlencode(q)))
-    page = next(iter(d["query"]["pages"].values()))
+def info_batch(titles, width=1280):
+    """ขอข้อมูลภาพทีละไม่เกิน 40 ไฟล์ในคำขอเดียว (Commons จำกัดจำนวนคำขอต่อนาที)"""
+    pages = {}
+    for i in range(0, len(titles), 40):
+        q = dict(action="query", titles="|".join(titles[i:i + 40]), prop="imageinfo",
+                 iiprop="url|extmetadata|size", iiurlwidth=width, format="json")
+        d = json.loads(get(API + "?" + urllib.parse.urlencode(q)))["query"]
+        alias = {n["to"]: n["from"] for n in d.get("normalized", [])}
+        for pg in d["pages"].values():
+            pages[alias.get(pg["title"], pg["title"])] = pg
+        time.sleep(2)
+    return pages
+
+
+def fetch(ep_dir, title, page):
     if "imageinfo" not in page:
         print("ไม่พบ:", title); return None
     ii = page["imageinfo"][0]; md = ii.get("extmetadata", {})
@@ -71,12 +81,15 @@ def main():
         ep_dir, titles = args[0], args[1:]
     cred_path = os.path.join(ep_dir, "media", "credits.json")
     credits = json.load(open(cred_path, encoding="utf-8")) if os.path.exists(cred_path) else {}
+    todo = [t for t in titles if not (t in credits and os.path.exists(os.path.join(ep_dir, "media", credits[t]["file"]))
+                                      and os.path.getsize(os.path.join(ep_dir, "media", credits[t]["file"])) > 0)]
+    pages = info_batch(todo) if todo else {}
     for t in titles:
         if t in credits and os.path.exists(os.path.join(ep_dir, "media", credits[t]["file"])) \
                 and os.path.getsize(os.path.join(ep_dir, "media", credits[t]["file"])) > 0:
             continue
         try:
-            info = fetch(ep_dir, t)
+            info = fetch(ep_dir, t, pages.get(t, {}))
         except Exception as e:  # ไฟล์เดียวพังไม่ให้ทั้งชุดหยุด
             print("ผิดพลาด:", t, "|", e); info = None
         if info:
